@@ -2,63 +2,68 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
 <title>Solana Agent Desk</title>
+
 <style>
 body {
-  background: #0b1120;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 15px;
+ background:#0b1120;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:15px;
 }
-h1 { color: #00ffad; }
+h1 {color:#00ffad}
 .card {
-  background: #1e293b;
-  padding: 18px;
-  margin: 12px 0;
-  border-radius: 12px;
+ background:#1e293b;
+ padding:15px;
+ margin:12px 0;
+ border-radius:12px;
 }
 button {
-  background: #00a878;
-  color: white;
-  border: none;
-  padding: 12px;
-  margin: 5px;
-  border-radius: 8px;
+ background:#059669;
+ color:white;
+ border:0;
+ padding:12px;
+ border-radius:8px;
+ margin:4px;
 }
+.token {
+ border-bottom:1px solid #475569;
+ padding:12px 0;
+ overflow-wrap:anywhere;
+}
+small {color:#94a3b8}
 </style>
 </head>
+
 <body>
 
 <h1>🚀 Solana Agent Desk</h1>
-<p>10-Agent Paper Trading Simulator</p>
+<p>10-Agent Meme Coin Trading Lab</p>
 
 <div class="card">
-<h2>💰 Portfolio</h2>
-<h1 id="balance">$100.00</h1>
-<p>Starting Balance: $100</p>
+<h2>💰 Paper Wallet</h2>
+<h1>$100.00</h1>
+<p>Real trading: DISABLED</p>
 </div>
 
 <div class="card">
-<h2>🤖 Trading Agents</h2>
+<h2>🤖 Agent #1: Token Scanner</h2>
+<p id="status">Connecting...</p>
+<button onclick="scan()">Scan Now</button>
+<div id="tokens"></div>
+</div>
+
+<div class="card">
+<h2>🤖 Agent Team</h2>
 <div id="agents"></div>
 </div>
 
-<div class="card">
-<h2>📊 Simulator</h2>
-<p id="status">Status: Stopped</p>
-<button onclick="startBot()">Start</button>
-<button onclick="stopBot()">Stop</button>
-</div>
-
-<div class="card">
-<h2>📈 Trading Activity</h2>
-<p id="activity">No trades yet</p>
-</div>
-
 <script>
+
 const agents = [
-"Market Scanner",
+"Token Scanner",
 "Liquidity Analyzer",
 "Volume Tracker",
 "Momentum Trader",
@@ -72,25 +77,115 @@ const agents = [
 
 document.getElementById("agents").innerHTML =
 agents.map((a,i) =>
-`<p>🟢 Agent ${i+1}: ${a}</p>`
+`<p>${i===0?"🟢":"⚪"} Agent ${i+1}: ${a}</p>`
 ).join("");
 
-let running = false;
+const api =
+"https://api.dexscreener.com";
 
-function startBot() {
- running = true;
- document.getElementById("status").innerText =
- "Status: Running (Demo Mode)";
- document.getElementById("activity").innerText =
- "Simulator started. No live trades.";
+async function scan() {
+
+ const status =
+ document.getElementById("status");
+
+ const output =
+ document.getElementById("tokens");
+
+ status.innerText = "Scanning Solana...";
+ output.innerHTML = "";
+
+ try {
+
+ const response = await fetch(
+ api + "/token-profiles/latest/v1"
+ );
+
+ if (!response.ok)
+ throw new Error("Profile request failed");
+
+ const profiles = await response.json();
+
+ const solana = profiles
+ .filter(t => t.chainId === "solana")
+ .slice(0,10);
+
+ if (!solana.length) {
+  status.innerText =
+  "No Solana profiles in latest results.";
+  return;
+ }
+
+ let addresses = solana
+ .map(t => t.tokenAddress)
+ .join(",");
+
+ const marketResponse = await fetch(
+ api + "/latest/dex/tokens/" + addresses
+ );
+
+ if (!marketResponse.ok)
+ throw new Error("Market request failed");
+
+ const market = await marketResponse.json();
+
+ const pairs = market.pairs || [];
+
+ status.innerText =
+ "Scan complete: " + solana.length +
+ " profiles checked";
+
+ solana.forEach(token => {
+
+  const pair = pairs.find(p =>
+   p.chainId === "solana" &&
+   p.baseToken &&
+   p.baseToken.address === token.tokenAddress
+  );
+
+  const div = document.createElement("div");
+  div.className = "token";
+
+  const name = document.createElement("b");
+  name.textContent =
+   pair?.baseToken?.symbol || "Unknown token";
+
+  const details = document.createElement("p");
+
+  if (pair) {
+   details.textContent =
+    "Price: $" + (pair.priceUsd || "N/A") +
+    " | Liquidity: $" +
+    (pair.liquidity?.usd ?? "N/A") +
+    " | 24h Volume: $" +
+    (pair.volume?.h24 ?? "N/A");
+  } else {
+   details.textContent =
+    "Market data unavailable";
+  }
+
+  const address = document.createElement("small");
+  address.textContent = token.tokenAddress;
+
+  div.append(name,details,address);
+  output.appendChild(div);
+
+ });
+
+ } catch(error) {
+
+ status.innerText =
+ "Connection failed. Tap Scan Now to retry.";
+
+ console.error(error);
+
+ }
+
 }
 
-function stopBot() {
- running = false;
- document.getElementById("status").innerText =
- "Status: Stopped";
-}
+scan();
+
+setInterval(scan,60000);
+
 </script>
-
 </body>
 </html>
