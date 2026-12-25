@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana Agent Desk</title>
+<style>
+body {
+  background: #0b1120;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 15px;
+}
+h1 { color: #00ffad; }
+.card {
+  background: #1e293b;
+  padding: 18px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+button {
+  background: #00a878;
+  color: white;
+  border: none;
+  padding: 12px;
+  margin: 5px;
+  border-radius: 8px;
+}
+</style>
+</head>
+<body>
+
+<h1>🚀 Solana Agent Desk</h1>
+<p>10-Agent Paper Trading Simulator</p>
+
+<div class="card">
+<h2>💰 Portfolio</h2>
+<h1 id="balance">$100.00</h1>
+<p>Starting Balance: $100</p>
+</div>
+
+<div class="card">
+<h2>🤖 Trading Agents</h2>
+<div id="agents"></div>
+</div>
+
+<div class="card">
+<h2>📊 Simulator</h2>
+<p id="status">Status: Stopped</p>
+<button onclick="startBot()">Start</button>
+<button onclick="stopBot()">Stop</button>
+</div>
+
+<div class="card">
+<h2>📈 Trading Activity</h2>
+<p id="activity">No trades yet</p>
+</div>
+
+<script>
+const agents = [
+"Market Scanner",
+"Liquidity Analyzer",
+"Volume Tracker",
+"Momentum Trader",
+"Token Safety",
+"Entry Strategy",
+"Position Manager",
+"Exit Strategy",
+"Risk Manager",
+"Profit Tracker"
+];
+
+document.getElementById("agents").innerHTML =
+agents.map((a,i) =>
+`<p>🟢 Agent ${i+1}: ${a}</p>`
+).join("");
+
+let running = false;
+
+function startBot() {
+ running = true;
+ document.getElementById("status").innerText =
+ "Status: Running (Demo Mode)";
+ document.getElementById("activity").innerText =
+ "Simulator started. No live trades.";
+}
+
+function stopBot() {
+ running = false;
+ document.getElementById("status").innerText =
+ "Status: Stopped";
+}
+</script>
+
+</body>
+</html>
