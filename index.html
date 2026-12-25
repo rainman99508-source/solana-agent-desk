@@ -315,3 +315,129 @@ function processTrades(){
  }else if(change>=0.20){
  sell(p,t.price,"Take-profit");
  }
+ if(positions.length>=5)return;
+
+ for(const t of tokens){
+  if(positions.length>=5||cash<5)break;
+  if(positions.some(p=>p.address===t.address))continue;
+
+  const c=t.checks;
+  if(!(c.valid&&c.active&&c.positive))continue;
+
+  buy(t);
+ }
+}
+
+function buy(t){
+ if(cash<5||positions.length>=5)return;
+ if(!Number.isFinite(t.price)||t.price<=0)return;
+
+ cash-=5;
+ positions.push({
+  address:t.address,
+  symbol:t.symbol,
+  qty:5/t.price,
+  entry:t.price,
+  lastPrice:t.price
+ });
+
+ log("PAPER BUY "+t.symbol+" $5.00");
+ updatePositions();
+}
+
+function sell(p,price,reason){
+ if(!Number.isFinite(price)||price<=0)return;
+
+ const proceeds=p.qty*price;
+ cash+=proceeds;
+
+ positions=positions.filter(x=>x!==p);
+
+ log("PAPER SELL "+p.symbol+" "+
+ money(proceeds)+" ("+reason+")");
+
+ updatePositions();
+}
+
+function updatePositions(){
+ let value=0;
+ const box=$("positions");
+ box.innerHTML="";
+
+ positions.forEach(p=>{
+  const t=tokens.find(x=>x.address===p.address);
+  if(t)p.lastPrice=t.price;
+
+  const price=p.lastPrice||p.entry;
+  const current=p.qty*price;
+  value+=current;
+
+  const div=document.createElement("p");
+  div.textContent=p.symbol+" | "+money(current);
+  box.appendChild(div);
+ });
+
+ if(!positions.length){
+  box.textContent="No open positions";
+ }
+
+ const equity=cash+value;
+
+ $("cash").textContent=money(cash);
+ $("equity").textContent=money(equity);
+ $("pnl").textContent=money(equity-100);
+ $("count").textContent=positions.length;
+
+ $("history").innerHTML="";
+
+ history.forEach(item=>{
+  const p=document.createElement("p");
+  p.textContent=item;
+  $("history").appendChild(p);
+ });
+
+ if(!history.length){
+  $("history").textContent="No trades";
+ }
+
+ save();
+}
+
+function startBot(){
+ if(emergency)return;
+
+ running=true;
+ $("status").textContent="Paper trading enabled";
+
+ scan();
+
+ if(timer)clearInterval(timer);
+ timer=setInterval(scan,60000);
+}
+
+function pauseBot(){
+ running=false;
+ if(timer)clearInterval(timer);
+ timer=null;
+ $("status").textContent="Paper trading paused";
+}
+
+function stopBot(){
+ running=false;
+ emergency=true;
+
+ if(timer)clearInterval(timer);
+ timer=null;
+
+ $("status").textContent=
+ "EMERGENCY STOP: Trading disabled";
+}
+
+load();
+showAgents();
+updatePositions();
+scan();
+
+</script>
+</body>
+</html>
