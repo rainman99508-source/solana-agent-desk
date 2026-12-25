@@ -152,16 +152,39 @@ async function scan() {
   const details = document.createElement("p");
 
   if (pair) {
-   details.textContent =
-    "Price: $" + (pair.priceUsd || "N/A") +
-    " | Liquidity: $" +
-    (pair.liquidity?.usd ?? "N/A") +
-    " | 24h Volume: $" +
-    (pair.volume?.h24 ?? "N/A");
-  } else {
-   details.textContent =
-    "Market data unavailable";
-  }
+
+ const liquidity = Number(pair.liquidity?.usd || 0);
+ const volume = Number(pair.volume?.h24 || 0);
+
+ const ageHours = pair.pairCreatedAt
+  ? (Date.now() - pair.pairCreatedAt) / 3600000
+  : null;
+
+ const passes =
+  liquidity >= 10000 &&
+  volume >= 5000 &&
+  ageHours !== null &&
+  ageHours >= 0 &&
+  ageHours <= 24;
+
+ details.textContent =
+  "Price: $" + (pair.priceUsd || "N/A") +
+  " | Liquidity: $" + liquidity.toLocaleString() +
+  " | Volume: $" + volume.toLocaleString() +
+  " | Pair age: " +
+  (ageHours === null
+   ? "Unknown"
+   : ageHours.toFixed(1) + " hours") +
+  " | Agent #2: " +
+  (passes ? "✅ PASSED" : "⚠️ FILTERED OUT");
+
+} else {
+
+ details.textContent =
+  "⚠️ No market data. FILTERED OUT";
+
+}
+
 
   const address = document.createElement("small");
   address.textContent = token.tokenAddress;
