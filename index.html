@@ -2,213 +2,316 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Solana Agent Desk</title>
-
 <style>
-body {
- background:#0b1120;
- color:white;
- font-family:Arial,sans-serif;
- padding:15px;
-}
-h1 {color:#00ffad}
-.card {
- background:#1e293b;
- padding:15px;
- margin:12px 0;
- border-radius:12px;
-}
-button {
- background:#059669;
- color:white;
- border:0;
- padding:12px;
- border-radius:8px;
- margin:4px;
-}
-.token {
- border-bottom:1px solid #475569;
- padding:12px 0;
- overflow-wrap:anywhere;
-}
-small {color:#94a3b8}
+*{box-sizing:border-box}
+body{background:#0b1120;color:white;font-family:Arial,sans-serif;padding:12px;margin:0}
+h1{color:#00ffad;font-size:27px}
+h2{font-size:20px}
+.card{background:#1e293b;padding:16px;margin:12px 0;border-radius:13px}
+button{background:#059669;color:white;border:0;padding:12px;border-radius:8px;margin:4px;font-weight:bold}
+button:disabled{opacity:.4}
+.danger{background:#dc2626}
+.gray{background:#475569}
+.token{border-bottom:1px solid #475569;padding:12px 0;overflow-wrap:anywhere}
+small{color:#94a3b8}
+.good{color:#00ffad}
+.bad{color:#f87171}
+.warn{color:#fbbf24}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+.value{font-size:28px;color:#00ffad;font-weight:bold}
+#status{color:#fbbf24}
 </style>
 </head>
-
 <body>
 
 <h1>🚀 Solana Agent Desk</h1>
-<p>10-Agent Meme Coin Trading Lab</p>
+<p>10-Agent Meme Coin Paper Trading System</p>
 
 <div class="card">
 <h2>💰 Paper Wallet</h2>
-<h1>$100.00</h1>
-<p>Real trading: DISABLED</p>
+<div class="row"><span>Cash</span><b id="cash">$100.00</b></div>
+<div class="row"><span>Portfolio</span><b id="equity">$100.00</b></div>
+<div class="row"><span>Profit / Loss</span><b id="pnl">$0.00</b></div>
+<div class="row"><span>Open positions</span><b id="count">0</b></div>
+<p class="good">Real-money trading DISABLED</p>
 </div>
 
 <div class="card">
-<h2>🤖 Agent #1: Token Scanner</h2>
-<p id="status">Connecting...</p>
-<button onclick="scan()">Scan Now</button>
-<div id="tokens"></div>
+<h2>🎮 Trading Controls</h2>
+<button onclick="startBot()">▶ Start</button>
+<button class="gray" onclick="pauseBot()">⏸ Pause</button>
+<button class="danger" onclick="stopBot()">🛑 Emergency Stop</button>
+<button onclick="scan()">🔎 Scan Now</button>
+<p id="status">Status: Stopped</p>
+<p><small>Data refresh: 60 seconds</small></p>
 </div>
 
 <div class="card">
-<h2>🤖 Agent Team</h2>
+<h2>🤖 10 Trading Agents</h2>
 <div id="agents"></div>
 </div>
 
-<script>
+<div class="card">
+<h2>📊 Solana Token Scanner</h2>
+<div id="tokens">Waiting for scan...</div>
+</div>
 
-const agents = [
-"Token Scanner",
+<div class="card">
+<h2>📈 Open Positions</h2>
+<div id="positions">No positions</div>
+</div>
+
+<div class="card">
+<h2>📋 Trade History</h2>
+<div id="history">No trades</div>
+</div>
+
+<div class="card">
+<h2>⚙️ Strategy Settings</h2>
+<p>Starting balance: $100</p>
+<p>Maximum purchase: $5</p>
+<p>Maximum positions: 5</p>
+<p>Stop-loss: 10%</p>
+<p>Take-profit: 20%</p>
+<p>Minimum liquidity: $10,000</p>
+<p>Minimum 24h volume: $5,000</p>
+<p>Maximum pair age: 24 hours</p>
+<p><small>Experimental settings, not proven profitable.</small></p>
+</div>
+
+<script>
+const API="https://api.dexscreener.com";
+
+const agentNames=[
+"New Token Scanner",
 "Liquidity Analyzer",
 "Volume Tracker",
-"Momentum Trader",
-"Token Safety",
+"Momentum Analyzer",
+"Token Risk Screener",
 "Entry Strategy",
 "Position Manager",
 "Exit Strategy",
 "Risk Manager",
-"Profit Tracker"
+"Performance Tracker"
 ];
 
-document.getElementById("agents").innerHTML =
-agents.map((a,i) =>
-`<p>${i===0?"🟢":"⚪"} Agent ${i+1}: ${a}</p>`
-).join("");
+let cash=100;
+let positions=[];
+let history=[];
+let tokens=[];
+let running=false;
+let timer=null;
+let scanning=false;
+let emergency=false;
+let lastUpdate=0;
 
-const api =
-"https://api.dexscreener.com";
+const $=id=>document.getElementById(id);
+const money=n=>"$"+Number(n).toFixed(2);
+const num=n=>Number(n||0);
 
-async function scan() {
-
- const status =
- document.getElementById("status");
-
- const output =
- document.getElementById("tokens");
-
- status.innerText = "Scanning Solana...";
- output.innerHTML = "";
-
- try {
-
- const response = await fetch(
- api + "/token-profiles/latest/v1"
- );
-
- if (!response.ok)
- throw new Error("Profile request failed");
-
- const profiles = await response.json();
-
- const solana = profiles
- .filter(t => t.chainId === "solana")
- .slice(0,10);
-
- if (!solana.length) {
-  status.innerText =
-  "No Solana profiles in latest results.";
-  return;
- }
-
- let addresses = solana
- .map(t => t.tokenAddress)
- .join(",");
-
- const marketResponse = await fetch(
- api + "/latest/dex/tokens/" + addresses
- );
-
- if (!marketResponse.ok)
- throw new Error("Market request failed");
-
- const market = await marketResponse.json();
-
- const pairs = market.pairs || [];
-
- status.innerText =
- "Scan complete: " + solana.length +
- " profiles checked";
-
- solana.forEach(token => {
-
-  const pair = pairs.find(p =>
-   p.chainId === "solana" &&
-   p.baseToken &&
-   p.baseToken.address === token.tokenAddress
-  );
-
-  const div = document.createElement("div");
-  div.className = "token";
-
-  const name = document.createElement("b");
-  name.textContent =
-   pair?.baseToken?.symbol || "Unknown token";
-
-  const details = document.createElement("p");
-
-  if (pair) {
-
- const liquidity = Number(pair.liquidity?.usd || 0);
- const volume = Number(pair.volume?.h24 || 0);
-
- const ageHours = pair.pairCreatedAt
-  ? (Date.now() - pair.pairCreatedAt) / 3600000
-  : null;
-
- const passes =
-  liquidity >= 10000 &&
-  volume >= 5000 &&
-  ageHours !== null &&
-  ageHours >= 0 &&
-  ageHours <= 24;
-
- details.textContent =
-  "Price: $" + (pair.priceUsd || "N/A") +
-  " | Liquidity: $" + liquidity.toLocaleString() +
-  " | Volume: $" + volume.toLocaleString() +
-  " | Pair age: " +
-  (ageHours === null
-   ? "Unknown"
-   : ageHours.toFixed(1) + " hours") +
-  " | Agent #2: " +
-  (passes ? "✅ PASSED" : "⚠️ FILTERED OUT");
-
-} else {
-
- details.textContent =
-  "⚠️ No market data. FILTERED OUT";
-
+function showAgents(){
+ $("agents").innerHTML=agentNames.map((a,i)=>
+ `<p>🤖 Agent ${i+1}: ${a}</p>`
+ ).join("");
 }
 
+function save(){
+ localStorage.setItem("solanaDeskV1",JSON.stringify({
+ cash,positions,history
+ }));
+}
 
-  const address = document.createElement("small");
-  address.textContent = token.tokenAddress;
+function load(){
+ try{
+ const data=JSON.parse(
+ localStorage.getItem("solanaDeskV1")||"null"
+ );
+ if(data){
+ cash=num(data.cash);
+ positions=data.positions||[];
+ history=data.history||[];
+ }
+ }catch(e){console.error(e)}
+}
 
-  div.append(name,details,address);
-  output.appendChild(div);
+function log(text){
+ history.unshift(
+ new Date().toLocaleTimeString()+" - "+text
+ );
+ history=history.slice(0,100);
+ save();
+}
 
+function bestPair(pairs,address){
+ return pairs
+ .filter(p=>
+ p.chainId==="solana" &&
+ p.baseToken?.address===address &&
+ num(p.priceUsd)>0
+ )
+ .sort((a,b)=>
+ num(b.liquidity?.usd)-num(a.liquidity?.usd)
+ )[0];
+}
+
+function evaluate(pair){
+ const liquidity=pair.liquidity?.usd;
+ const volume=pair.volume?.h24;
+ const age=pair.pairCreatedAt?
+ (Date.now()-pair.pairCreatedAt)/3600000:null;
+
+ const valid=
+ liquidity!=null &&
+ volume!=null &&
+ age!=null &&
+ age>=0 &&
+ age<=24 &&
+ num(liquidity)>=10000 &&
+ num(volume)>=5000;
+
+ const buys=num(pair.txns?.h1?.buys);
+ const sells=num(pair.txns?.h1?.sells);
+ const momentum=num(pair.priceChange?.h1);
+
+ const active=buys>=10 && buys>sells;
+ const positive=momentum>0 && momentum<30;
+
+ return {valid,active,positive,age,
+ liquidity,volume,momentum,buys,sells};
+}
+
+async function scan(){
+ if(scanning)return;
+ scanning=true;
+ $("status").textContent="Scanning live market...";
+
+ try{
+ const response=await fetch(
+ API+"/token-profiles/latest/v1",
+ {cache:"no-store"}
+ );
+ if(!response.ok)throw Error("Profile API failed");
+
+ const profiles=(await response.json())
+ .filter(t=>t.chainId==="solana")
+ .slice(0,20);
+
+ if(!profiles.length){
+ $("tokens").textContent="No Solana profiles found.";
+ return;
+ }
+
+ const addresses=profiles
+ .map(t=>t.tokenAddress).join(",");
+
+ const r=await fetch(
+ API+"/latest/dex/tokens/"+addresses,
+ {cache:"no-store"}
+ );
+ if(!r.ok)throw Error("Market API failed");
+
+ const data=await r.json();
+ const pairs=data.pairs||[];
+
+ tokens=profiles.map(t=>{
+ const pair=bestPair(pairs,t.tokenAddress);
+ if(!pair)return null;
+ return {
+ address:t.tokenAddress,
+ symbol:pair.baseToken?.symbol||"Unknown",
+ price:num(pair.priceUsd),
+ pair,
+ checks:evaluate(pair)
+ };
+ }).filter(Boolean);
+
+ lastUpdate=Date.now();
+ displayTokens();
+ updatePositions();
+
+ if(running&&!emergency){
+ processTrades();
+ }
+
+ $("status").textContent=
+ "Live scan complete: "+tokens.length+
+ " tokens with market pairs";
+
+ }catch(e){
+ $("status").textContent=
+ "Live data error: "+e.message;
+ console.error(e);
+ }finally{
+ scanning=false;
+ }
+}
+
+function displayTokens(){
+ const box=$("tokens");
+ box.innerHTML="";
+
+ if(!tokens.length){
+ box.textContent="No usable market pairs found.";
+ return;
+ }
+
+ tokens.forEach(t=>{
+ const c=t.checks;
+ const div=document.createElement("div");
+ div.className="token";
+
+ const title=document.createElement("h3");
+ title.textContent=t.symbol;
+
+ const info=document.createElement("p");
+ info.textContent=
+ "Price: $"+t.price+
+ " | Liquidity: "+
+ (c.liquidity==null?"Unknown":money(c.liquidity))+
+ " | 24h volume: "+
+ (c.volume==null?"Unknown":money(c.volume))+
+ " | Pair age: "+
+ (c.age==null?"Unknown":c.age.toFixed(1)+"h");
+
+ const signal=document.createElement("p");
+ const eligible=c.valid&&c.active&&c.positive;
+ signal.className=eligible?"good":"warn";
+ signal.textContent=eligible?
+ "✅ Meets experimental entry filters":
+ "⚠️ Does not meet all entry filters";
+
+ const details=document.createElement("small");
+ details.textContent=
+ "1h price change: "+c.momentum.toFixed(2)+"%"+
+ " | 1h buys: "+c.buys+
+ " | 1h sells: "+c.sells;
+
+ const address=document.createElement("p");
+ address.textContent=t.address;
+ address.style.fontSize="11px";
+ address.style.color="#94a3b8";
+
+ div.append(title,info,signal,details,address);
+ box.appendChild(div);
  });
-
- } catch(error) {
-
- status.innerText =
- "Connection failed. Tap Scan Now to retry.";
-
- console.error(error);
-
- }
-
 }
 
-scan();
+function processTrades(){
+ if(!running||emergency)return;
 
-setInterval(scan,60000);
+ updatePositions();
 
-</script>
-</body>
-</html>
+ // Exit checks run before new entries.
+ for(const p of [...positions]){
+ const t=tokens.find(x=>x.address===p.address);
+ if(!t)continue;
+
+ const change=(t.price-p.entry)/p.entry;
+
+ if(change<=-0.10){
+ sell(p,t.price,"Stop-loss");
+ }else if(change>=0.20){
+ sell(p,t.price,"Take-profit");
+ }
