@@ -315,6 +315,7 @@ function processTrades(){
  }else if(change>=0.20){
  sell(p,t.price,"Take-profit");
  }
+}
  if(positions.length>=5)return;
 
  for(const t of tokens){
