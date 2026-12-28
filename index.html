@@ -3,33 +3,74 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Solana Agent Desk V3</title>
+<title>Solana Agent Desk V4</title>
+
 <style>
 *{box-sizing:border-box}
-body{background:#0b1120;color:#edf4ff;font-family:Arial,sans-serif;margin:0;padding:15px}
+body{
+ background:#0b1120;
+ color:#edf4ff;
+ font-family:Arial,sans-serif;
+ margin:0;
+ padding:15px;
+}
 main{max-width:900px;margin:auto}
 h1{color:#32d5ff}
 h2{margin-top:0}
-.card{background:#1e2b40;padding:20px;margin:18px 0;border-radius:22px}
-button{background:#079b77;color:white;border:0;border-radius:14px;padding:15px;margin:5px;font-size:16px;font-weight:bold}
+.card{
+ background:#1e2b40;
+ padding:20px;
+ margin:18px 0;
+ border-radius:22px;
+}
+button{
+ background:#079b77;
+ color:white;
+ border:0;
+ border-radius:14px;
+ padding:14px;
+ margin:5px;
+ font-size:16px;
+ font-weight:bold;
+}
 .gray{background:#4b5c72}
 .red{background:#d62828}
 .green{color:#27d99b}
 .yellow{color:#ffc34d}
 .bad{color:#ff8080}
 .muted{color:#a9b7ce}
-.row{display:flex;justify-content:space-between;gap:12px;margin:15px 0}
-.token{border-top:1px solid #40516b;padding:16px 0;overflow-wrap:anywhere}
-.agent{display:inline-block;background:#30425e;border-radius:12px;padding:10px;margin:5px}
-input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+.row{
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ margin:14px 0;
+}
+.token{
+ border-top:1px solid #40516b;
+ padding:15px 0;
+ overflow-wrap:anywhere;
+}
+.agent{
+ display:inline-block;
+ background:#30425e;
+ border-radius:12px;
+ padding:10px;
+ margin:5px;
+}
+input[type=checkbox]{
+ width:22px;
+ height:22px;
+ vertical-align:middle;
+}
 small{color:#a9b7ce}
 </style>
 </head>
+
 <body>
 <main>
 
-<h1>🚀 Solana Agent Desk V3</h1>
-<p>10-Agent Solana Meme Coin Paper Trading System</p>
+<h1>🚀 Solana Agent Desk V4</h1>
+<p>10-Agent Solana Paper Trading System</p>
 
 <div class="card">
 <h2>💰 Paper Wallet</h2>
@@ -47,13 +88,13 @@ small{color:#a9b7ce}
 <button class="red" onclick="stopBot()">🛑 Emergency Stop</button>
 <button onclick="scan()">🔎 Scan Now</button>
 <p id="status" class="yellow">Paused</p>
-<small>Discovery: 60 seconds. Position checks: 15 seconds while the page is active.</small>
+<p id="monitorStatus" class="muted">Position monitoring idle</p>
 </div>
 
 <div class="card">
-<h2>🛡️ Risk Manager V3</h2>
+<h2>🛡️ Risk Manager V4</h2>
 <p>Maximum purchase: $5</p>
-<p>Maximum positions: 5</p>
+<p>Maximum positions: 3</p>
 <p>Stop-loss: 8%</p>
 <p>Take-profit: 15%</p>
 <p>Trailing stop: 5% after 10% profit</p>
@@ -61,8 +102,8 @@ small{color:#a9b7ce}
 <p>Maximum consecutive losses: 3</p>
 <p>Minimum liquidity: $10,000</p>
 <p>Minimum 24h volume: $10,000</p>
-<p>Maximum pair age: 72 hours</p>
-<p>Maximum 1h price increase: 100%</p>
+<p>Maximum pair age: 24 hours</p>
+<p>Maximum 1h price increase: 75%</p>
 
 <label>
 <input type="checkbox" id="entries" onchange="toggleEntries()">
@@ -70,9 +111,9 @@ Enable experimental paper entries
 </label>
 
 <p class="yellow">
-Market filters only. Token security, holder concentration,
-mint authority, freeze authority, transfer restrictions,
-and price impact are not verified.
+Experimental market filters only. Token security,
+holder concentration, mint authority, freeze authority,
+transfer restrictions and price impact are not verified.
 </p>
 <p id="lock" class="bad"></p>
 </div>
@@ -80,11 +121,23 @@ and price impact are not verified.
 <div class="card">
 <h2>🤖 10 Trading Agents</h2>
 <div id="agents"></div>
-<p class="muted">These are strategy components, not 10 independent AI models.</p>
+<p class="muted">
+These are strategy components, not independent AI models.
+</p>
 </div>
 
 <div class="card">
-<h2>📊 Solana Token Scanner</h2>
+<h2>📊 Performance</h2>
+<div class="row"><span>Completed Trades</span><b id="completed">0</b></div>
+<div class="row"><span>Winning Trades</span><b id="wins">0</b></div>
+<div class="row"><span>Losing Trades</span><b id="losses">0</b></div>
+<div class="row"><span>Win Rate</span><b id="winrate">0%</b></div>
+<div class="row"><span>Realized P/L</span><b id="realized">$0.00</b></div>
+<div class="row"><span>Unrealized P/L</span><b id="unrealized">$0.00</b></div>
+</div>
+
+<div class="card">
+<h2>📡 Solana Token Scanner</h2>
 <p id="updated">Waiting for scan...</p>
 <p id="summary"></p>
 <div id="tokens"></div>
@@ -102,6 +155,11 @@ and price impact are not verified.
 </div>
 
 <div class="card">
+<h2>🔍 Trading Diagnostics</h2>
+<div id="diagnostics">Waiting for activity...</div>
+</div>
+
+<div class="card">
 <h2>⚙️ Account Controls</h2>
 <button class="red" onclick="resetAccount()">Reset Paper Account</button>
 </div>
@@ -110,19 +168,21 @@ and price impact are not verified.
 "use strict";
 
 const $=id=>document.getElementById(id);
-const KEY="solana-agent-desk-v3";
+const KEY="solana-agent-desk-v4";
 
 const risk={
  buy:5,
  max:3,
  liquidity:10000,
  volume:10000,
- age:72,
+ age:24,
  rise:75,
  stop:.08,
  take:.15,
  trail:.05,
- arm:.10
+ arm:.10,
+ dailyLoss:5,
+ consecutiveLosses:3
 };
 
 const names=[
@@ -147,16 +207,22 @@ function fresh(){
   cash:100,
   positions:[],
   history:[],
+  diagnostics:[],
   entries:false,
-  losses:{},
+  daily:{},
   streak:0,
-  locked:false
+  locked:false,
+  completed:0,
+  wins:0,
+  losses:0,
+  realized:0
  };
 }
 
 let state=fresh();
 let running=false;
-let busy=false;
+let scanBusy=false;
+let monitorBusy=false;
 let tokens=[];
 let scanTimer=null;
 let monitorTimer=null;
@@ -171,7 +237,11 @@ try{
 $("entries").checked=state.entries;
 
 function save(){
- localStorage.setItem(KEY,JSON.stringify(state));
+ try{
+  localStorage.setItem(KEY,JSON.stringify(state));
+ }catch(e){
+  console.error("Storage unavailable",e);
+ }
 }
 
 function money(n){
@@ -191,6 +261,30 @@ function log(message){
  save();
 }
 
+function diagnostic(message){
+ state.diagnostics.unshift({
+  time:new Date().toLocaleTimeString(),
+  message
+ });
+ state.diagnostics=state.diagnostics.slice(0,100);
+ renderDiagnostics();
+ save();
+}
+
+function renderDiagnostics(){
+ const box=$("diagnostics");
+ box.innerHTML="";
+
+ for(const d of state.diagnostics.slice(0,20)){
+  const p=document.createElement("p");
+  p.textContent=d.time+" | "+d.message;
+  box.appendChild(p);
+ }
+
+ if(!state.diagnostics.length)
+  box.textContent="Waiting for activity...";
+}
+
 function setStatus(text){
  $("status").textContent=text;
 }
@@ -199,21 +293,25 @@ function checkToken(t){
  const reasons=[];
 
  if(!Number.isFinite(t.price)||t.price<=0)
-  reasons.push("Invalid or missing price");
+  reasons.push("Invalid price");
 
- if(!Number.isFinite(t.liquidity)||t.liquidity<risk.liquidity)
-  reasons.push("Liquidity below $25,000");
+ if(!Number.isFinite(t.liquidity)||
+    t.liquidity<risk.liquidity)
+  reasons.push("Liquidity below $10,000");
 
- if(!Number.isFinite(t.volume)||t.volume<risk.volume)
-  reasons.push("24h volume below $20,000");
+ if(!Number.isFinite(t.volume)||
+    t.volume<risk.volume)
+  reasons.push("24h volume below $10,000");
 
- if(!Number.isFinite(t.age)||t.age<0||t.age>risk.age)
+ if(!Number.isFinite(t.age)||
+    t.age<0||t.age>risk.age)
   reasons.push("Pair age outside 0-24 hours");
 
  if(!Number.isFinite(t.rise))
   reasons.push("1h price change unavailable");
+
  else if(t.rise>risk.rise)
-  reasons.push("1h price increase exceeds 20%");
+  reasons.push("1h price increase exceeds 75%");
 
  return reasons;
 }
@@ -223,8 +321,10 @@ function parsePair(p){
   address:p.baseToken?.address||"",
   symbol:p.baseToken?.symbol||"Unknown",
   price:p.priceUsd==null?NaN:Number(p.priceUsd),
-  liquidity:p.liquidity?.usd==null?NaN:Number(p.liquidity.usd),
-  volume:p.volume?.h24==null?NaN:Number(p.volume.h24),
+  liquidity:p.liquidity?.usd==null?
+   NaN:Number(p.liquidity.usd),
+  volume:p.volume?.h24==null?
+   NaN:Number(p.volume.h24),
   age:p.pairCreatedAt?
    (Date.now()-Number(p.pairCreatedAt))/3600000:NaN,
   rise:p.priceChange?.h1==null?
@@ -257,12 +357,14 @@ async function getTokens(){
  let pairs=[];
 
  for(let i=0;i<addresses.length;i+=25){
-  const url="https://api.dexscreener.com/tokens/v1/solana/"
-   +addresses.slice(i,i+25).join(",");
+  const url=
+   "https://api.dexscreener.com/tokens/v1/solana/"+
+   addresses.slice(i,i+25).join(",");
 
   const r=await fetch(url,{cache:"no-store"});
 
-  if(!r.ok)throw Error("Pair feed HTTP "+r.status);
+  if(!r.ok)
+   throw Error("Pair feed HTTP "+r.status);
 
   const data=await r.json();
 
@@ -275,7 +377,8 @@ async function getTokens(){
  const map=new Map();
 
  for(const p of pairs){
-  if(p.chainId!=="solana"||!p.baseToken?.address)
+  if(p.chainId!=="solana"||
+     !p.baseToken?.address)
    continue;
 
   const t=parsePair(p);
@@ -298,49 +401,42 @@ function showTokens(){
 
  for(const t of tokens){
   const reasons=checkToken(t);
+
   if(!reasons.length)passed++;
 
   const div=document.createElement("div");
   div.className="token";
 
-  const heading=document.createElement("h3");
-  heading.textContent=t.symbol;
-  div.appendChild(heading);
+  const h=document.createElement("h3");
+  h.textContent=t.symbol;
+  div.appendChild(h);
 
   const info=document.createElement("p");
   info.textContent=
-   "Price: $"+(Number.isFinite(t.price)?t.price.toPrecision(6):"N/A")+
+   "Price: $"+
+   (Number.isFinite(t.price)?t.price.toPrecision(6):"N/A")+
    " | Liquidity: "+money(t.liquidity)+
-   " | 24h volume: "+money(t.volume)+
-   " | Age: "+(Number.isFinite(t.age)?t.age.toFixed(1)+"h":"unknown")+
-   " | 1h change: "+(Number.isFinite(t.rise)?t.rise.toFixed(1)+"%":"unknown");
+   " | Volume: "+money(t.volume)+
+   " | Age: "+
+   (Number.isFinite(t.age)?t.age.toFixed(1)+"h":"unknown")+
+   " | 1h change: "+
+   (Number.isFinite(t.rise)?t.rise.toFixed(1)+"%":"unknown");
 
   div.appendChild(info);
 
   const result=document.createElement("p");
-
-  if(reasons.length){
-   result.className="yellow";
-   result.textContent="⚠ Does not meet entry filters";
-  }else{
-   result.className="green";
-   result.textContent="✅ Passed market entry filters";
-  }
+  result.className=reasons.length?"yellow":"green";
+  result.textContent=reasons.length?
+   "⚠ Does not meet entry filters":
+   "✅ Passed market entry filters";
 
   div.appendChild(result);
 
   for(const reason of reasons){
-   const line=document.createElement("p");
-   line.className="bad";
-   line.textContent="❌ "+reason;
-   div.appendChild(line);
-  }
-
-  if(!reasons.length){
-   const line=document.createElement("p");
-   line.className="green";
-   line.textContent="✓ Price, liquidity, volume, age and momentum passed. Security not verified.";
-   div.appendChild(line);
+   const p=document.createElement("p");
+   p.className="bad";
+   p.textContent="❌ "+reason;
+   div.appendChild(p);
   }
 
   const address=document.createElement("small");
@@ -351,20 +447,42 @@ function showTokens(){
  }
 
  $("summary").textContent=
-  tokens.length+" tokens found | "+
+  tokens.length+" tokens | "+
   passed+" passed | "+
   (tokens.length-passed)+" rejected";
 
  if(!tokens.length)
-  box.textContent="No recent Solana token pairs returned.";
+  box.textContent="No recent Solana pairs returned.";
 }
 
 function buy(t){
- if(!running||!state.entries||state.locked)return;
- if(state.positions.length>=risk.max)return;
- if(state.cash<risk.buy)return;
- if(checkToken(t).length)return;
- if(state.positions.some(p=>p.address===t.address))return;
+ if(!running)return;
+
+ if(!state.entries){
+  diagnostic("Entry disabled: "+t.symbol);
+  return;
+ }
+
+ if(state.locked)return;
+
+ if(state.positions.length>=risk.max){
+  diagnostic("Position limit reached");
+  return;
+ }
+
+ if(state.cash<risk.buy){
+  diagnostic("Insufficient paper cash");
+  return;
+ }
+
+ if(state.positions.some(p=>p.address===t.address)){
+  diagnostic("Already holding "+t.symbol);
+  return;
+ }
+
+ const reasons=checkToken(t);
+
+ if(reasons.length)return;
 
  state.cash-=risk.buy;
 
@@ -374,10 +492,13 @@ function buy(t){
   qty:risk.buy/t.price,
   entry:t.price,
   lastPrice:t.price,
-  peak:t.price
+  peak:t.price,
+  lastUpdate:Date.now()
  });
 
  log("PAPER BUY "+t.symbol+" $5.00");
+ diagnostic("Purchased "+t.symbol+" for $5");
+ render();
 }
 
 function sell(p,price,reason){
@@ -389,94 +510,129 @@ function sell(p,price,reason){
  state.cash+=proceeds;
  state.positions=state.positions.filter(x=>x!==p);
 
- const date=today();
- state.losses[date]=(state.losses[date]||0)+profit;
+ state.completed++;
+ state.realized+=profit;
+
+ if(profit>0)state.wins++;
+ if(profit<0)state.losses++;
+
  state.streak=profit<0?state.streak+1:0;
 
- log("PAPER SELL "+p.symbol+
+ const date=today();
+ state.daily[date]=(state.daily[date]||0)+profit;
+
+ log(
+  "PAPER SELL "+p.symbol+
   " | Proceeds "+money(proceeds)+
   " | P/L "+money(profit)+
-  " | "+reason);
+  " | "+reason
+ );
 
- if(state.losses[date]<=-5||state.streak>=3){
+ diagnostic("Sold "+p.symbol+" | "+reason);
+
+ if(
+  state.daily[date]<=-risk.dailyLoss||
+  state.streak>=risk.consecutiveLosses
+ ){
   state.locked=true;
   running=false;
   clearTimers();
   setStatus("Risk lock: trading stopped");
  }
-}
-
-function monitor(){
- for(const p of [...state.positions]){
-  const t=tokens.find(x=>x.address===p.address);
-
-  if(!t||!Number.isFinite(t.price)||t.price<=0)
-   continue;
-
-  p.lastPrice=t.price;
-  p.peak=Math.max(p.peak||p.entry,t.price);
-
-  if(t.price<=p.entry*(1-risk.stop))
-   sell(p,t.price,"Stop loss");
-
-  else if(t.price>=p.entry*(1+risk.take))
-   sell(p,t.price,"Take profit");
-
-  else if(
-   p.peak>=p.entry*(1+risk.arm)&&
-   t.price<=p.peak*(1-risk.trail)
-  )
-   sell(p,t.price,"Trailing stop");
- }
 
  render();
 }
 
-function render(){
- let value=0;
+async function updatePositions(){
+ if(monitorBusy||!state.positions.length)return;
 
- for(const p of state.positions)
-  value+=p.qty*(p.lastPrice||p.entry);
+ monitorBusy=true;
 
- const equity=state.cash+value;
+ try{
+  const addresses=[...new Set(
+   state.positions.map(p=>p.address)
+  )];
 
- $("cash").textContent=money(state.cash);
- $("equity").textContent=money(equity);
- $("pnl").textContent=money(equity-100);
- $("count").textContent=state.positions.length;
+  const prices=new Map();
 
- $("positions").innerHTML="";
+  for(let i=0;i<addresses.length;i+=25){
+   const url=
+    "https://api.dexscreener.com/tokens/v1/solana/"+
+    addresses.slice(i,i+25).join(",");
 
- for(const p of state.positions){
-  const div=document.createElement("p");
-  div.textContent=p.symbol+
-   " | Value "+money(p.qty*(p.lastPrice||p.entry));
-  $("positions").appendChild(div);
+   const response=await fetch(url,{cache:"no-store"});
+
+   if(!response.ok)
+    throw Error("Price feed HTTP "+response.status);
+
+   const pairs=await response.json();
+
+   if(!Array.isArray(pairs))
+    throw Error("Invalid price response");
+
+   for(const pair of pairs){
+    if(pair.chainId!=="solana")continue;
+
+    const address=pair.baseToken?.address;
+    const price=Number(pair.priceUsd);
+    const liquidity=Number(pair.liquidity?.usd||0);
+
+    if(!address||!Number.isFinite(price)||price<=0)
+     continue;
+
+    const old=prices.get(address);
+
+    if(!old||liquidity>old.liquidity)
+     prices.set(address,{price,liquidity});
+   }
+  }
+
+  for(const p of [...state.positions]){
+   const result=prices.get(p.address);
+
+   if(!result){
+    diagnostic("Price unavailable: "+p.symbol);
+    continue;
+   }
+
+   const price=result.price;
+
+   p.lastPrice=price;
+   p.lastUpdate=Date.now();
+   p.peak=Math.max(p.peak||p.entry,price);
+
+   if(price<=p.entry*(1-risk.stop)){
+    sell(p,price,"Stop loss");
+   }
+   else if(price>=p.entry*(1+risk.take)){
+    sell(p,price,"Take profit");
+   }
+   else if(
+    p.peak>=p.entry*(1+risk.arm)&&
+    price<=p.peak*(1-risk.trail)
+   ){
+    sell(p,price,"Trailing stop");
+   }
+  }
+
+  $("monitorStatus").textContent=
+   "Last position-price check: "+
+   new Date().toLocaleTimeString();
+
+  render();
+
+ }catch(error){
+  $("monitorStatus").textContent=
+   "Position monitoring error: "+error.message;
+  diagnostic("Price monitoring failed: "+error.message);
+ }finally{
+  monitorBusy=false;
  }
-
- if(!state.positions.length)
-  $("positions").textContent="No open positions";
-
- $("history").innerHTML="";
-
- for(const h of state.history.slice(0,50)){
-  const div=document.createElement("p");
-  div.textContent=h.time+" | "+h.message;
-  $("history").appendChild(div);
- }
-
- if(!state.history.length)
-  $("history").textContent="No trades";
-
- $("lock").textContent=state.locked?
-  "Trading locked. Reset the paper account to unlock.":"";
-
- save();
 }
 
 async function scan(){
- if(busy)return;
- busy=true;
+ if(scanBusy)return;
+ scanBusy=true;
 
  setStatus("Scanning live Solana data...");
 
@@ -487,10 +643,12 @@ async function scan(){
    "Updated: "+new Date().toLocaleTimeString();
 
   showTokens();
-  monitor();
 
   if(running&&state.entries&&!state.locked){
-   for(const t of tokens)buy(t);
+   for(const t of tokens){
+    if(state.positions.length>=risk.max)break;
+    if(!checkToken(t).length)buy(t);
+   }
   }
 
   render();
@@ -502,11 +660,87 @@ async function scan(){
 
  }catch(error){
   setStatus("Scan error: "+error.message);
-  $("updated").textContent=
-   "Live feed unavailable. No new purchases.";
+  diagnostic("Discovery scan failed: "+error.message);
  }finally{
-  busy=false;
+  scanBusy=false;
  }
+}
+
+function render(){
+ let value=0;
+ let unrealized=0;
+
+ for(const p of state.positions){
+  const price=p.lastPrice||p.entry;
+  value+=p.qty*price;
+  unrealized+=p.qty*(price-p.entry);
+ }
+
+ const equity=state.cash+value;
+
+ $("cash").textContent=money(state.cash);
+ $("equity").textContent=money(equity);
+ $("pnl").textContent=money(equity-100);
+ $("count").textContent=state.positions.length;
+
+ $("completed").textContent=state.completed;
+ $("wins").textContent=state.wins;
+ $("losses").textContent=state.losses;
+
+ $("winrate").textContent=state.completed?
+  (100*state.wins/state.completed).toFixed(1)+"%":"0%";
+
+ $("realized").textContent=money(state.realized);
+ $("unrealized").textContent=money(unrealized);
+
+ $("positions").innerHTML="";
+
+ for(const p of state.positions){
+  const div=document.createElement("div");
+  div.className="token";
+
+  const price=p.lastPrice||p.entry;
+  const profit=p.qty*(price-p.entry);
+
+  const h=document.createElement("h3");
+  h.textContent=p.symbol;
+  div.appendChild(h);
+
+  const details=document.createElement("p");
+  details.textContent=
+   "Value: "+money(p.qty*price)+
+   " | P/L: "+money(profit);
+  div.appendChild(details);
+
+  const updated=document.createElement("small");
+  updated.textContent="Last price update: "+
+   (p.lastUpdate?
+    new Date(p.lastUpdate).toLocaleTimeString():
+    "Not available");
+  div.appendChild(updated);
+
+  $("positions").appendChild(div);
+ }
+
+ if(!state.positions.length)
+  $("positions").textContent="No open positions";
+
+ $("history").innerHTML="";
+
+ for(const h of state.history.slice(0,50)){
+  const p=document.createElement("p");
+  p.textContent=h.time+" | "+h.message;
+  $("history").appendChild(p);
+ }
+
+ if(!state.history.length)
+  $("history").textContent="No trades";
+
+ $("lock").textContent=state.locked?
+  "Trading locked. Reset account to unlock.":"";
+
+ renderDiagnostics();
+ save();
 }
 
 function clearTimers(){
@@ -524,9 +758,11 @@ function startBot(){
  clearTimers();
 
  scanTimer=setInterval(scan,60000);
- monitorTimer=setInterval(monitor,15000);
+ monitorTimer=setInterval(updatePositions,15000);
 
  setStatus("Bot running");
+
+ updatePositions();
  scan();
 }
 
@@ -548,19 +784,23 @@ function stopBot(){
 function toggleEntries(){
  state.entries=$("entries").checked;
  save();
+
  setStatus(state.entries?
-  "Experimental paper entries enabled":
-  "Experimental paper entries disabled");
+  "Experimental entries enabled":
+  "Experimental entries disabled");
 }
 
 function resetAccount(){
- if(!confirm("Reset the $100 paper account and erase its trade history?"))
-  return;
+ if(!confirm(
+  "Reset the $100 paper account and erase all V4 trades?"
+ ))return;
 
  running=false;
  clearTimers();
+
  state=fresh();
  tokens=[];
+
  $("entries").checked=false;
 
  render();
@@ -584,7 +824,7 @@ function exportCSV(){
 
  const a=document.createElement("a");
  a.href=url;
- a.download="solana-paper-trades.csv";
+ a.download="solana-v4-trades.csv";
  a.click();
 
  setTimeout(()=>URL.revokeObjectURL(url),1000);
