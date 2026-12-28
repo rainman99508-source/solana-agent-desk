@@ -33,8 +33,12 @@ button{
  font-size:16px;
  font-weight:bold;
 }
+button:disabled{
+ opacity:.45;
+}
 .gray{background:#4b5c72}
 .red{background:#d62828}
+.amber{background:#b7791f}
 .green{color:#27d99b}
 .yellow{color:#ffc34d}
 .bad{color:#ff8080}
@@ -70,7 +74,7 @@ small{color:#a9b7ce}
 <main>
 
 <h1>🚀 Solana Agent Desk V5</h1>
-<p>10-Agent Solana Paper Trading System</p>
+<p>11-Agent Solana Paper Trading System</p>
 
 <div class="card">
 <h2>💰 Paper Wallet</h2>
@@ -78,6 +82,7 @@ small{color:#a9b7ce}
 <div class="row"><span>Portfolio</span><b id="equity">$100.00</b></div>
 <div class="row"><span>Profit / Loss</span><b id="pnl">$0.00</b></div>
 <div class="row"><span>Open Positions</span><b id="count">0</b></div>
+<div class="row"><span>Simulated fees + slippage paid</span><b id="costs">$0.00</b></div>
 <p class="green">Real-money trading DISABLED</p>
 </div>
 
@@ -86,6 +91,7 @@ small{color:#a9b7ce}
 <button onclick="startBot()">▶ Start</button>
 <button class="gray" onclick="pauseBot()">⏸ Pause</button>
 <button class="red" onclick="stopBot()">🛑 Emergency Stop</button>
+<button class="amber" id="unlockBtn" onclick="unlockTrading()" disabled>🔓 Unlock Trading</button>
 <button onclick="scan()">🔎 Scan Now</button>
 <p id="status" class="yellow">Paused</p>
 <p id="monitorStatus" class="muted">Monitoring idle</p>
@@ -93,37 +99,20 @@ small{color:#a9b7ce}
 
 <div class="card">
 <h2>🛡️ Risk Manager V5</h2>
-<p>Maximum purchase: $5</p>
-<p>Maximum positions: 5</p>
-<p>Stop-loss trigger: 8%</p>
-<p>Take-profit trigger: 15%</p>
-<p>Trailing stop: 5% after 10% profit</p>
-<p>Daily realized-loss limit: $25</p>
-<p>Maximum consecutive losses: 5</p>
-<p>Minimum liquidity: $10,000</p>
-<p>Minimum 24h volume: $10,000</p>
-<p>Maximum pair age: 72 hours</p>
-<p>Maximum 1h price increase: 75%</p>
-<p>Stop-loss cooldown: 60 minutes</p>
-<p>Stale-price threshold: 45 seconds</p>
+<div id="riskRules"></div>
 
 <label>
 <input type="checkbox" id="entries" onchange="toggleEntries()">
 Enable experimental paper entries
 </label>
 
-<p class="yellow">
-Experimental paper trading only. Token security,
-holder concentration, mint/freeze authority, transfer
-restrictions, fees, slippage and real execution are
-not verified or modeled.
-</p>
+<p class="yellow" id="riskNote"></p>
 
 <p id="lock" class="bad"></p>
 </div>
 
 <div class="card">
-<h2>🤖 10 Trading Agents</h2>
+<h2>🤖 Trading Agents</h2>
 <div id="agents"></div>
 <p class="muted">
 These are strategy components, not independent AI models.
@@ -137,12 +126,13 @@ These are strategy components, not independent AI models.
 <div class="row"><span>Losing Trades</span><b id="losses">0</b></div>
 <div class="row"><span>Win Rate</span><b id="winrate">0%</b></div>
 <div class="row"><span>Realized P/L</span><b id="realized">$0.00</b></div>
-<div class="row"><span>Unrealized P/L</span><b id="unrealized">$0.00</b></div>
+<div class="row"><span>Unrealized P/L (after exit costs)</span><b id="unrealized">$0.00</b></div>
 </div>
 
 <div class="card">
 <h2>📡 Solana Token Scanner</h2>
 <p id="updated">Waiting for scan...</p>
+<p id="sources" class="muted"></p>
 <p id="summary"></p>
 <div id="tokens"></div>
 </div>
@@ -168,27 +158,65 @@ These are strategy components, not independent AI models.
 <button class="red" onclick="resetAccount()">Reset Paper Account</button>
 </div>
 
+</main>
+
 <script>
 "use strict";
 
 const $=id=>document.getElementById(id);
 const KEY="solana-agent-desk-v5";
 
+/* Single source of truth for every rule shown in the UI, logs and filters. */
 const risk={
  buy:5,
  max:5,
- liquidity:10000,
- volume:10000,
+ liquidity:12000,
+ volume24h:15000,
+ volume1h:3000,
+ minAge:0.17,
  age:72,
+ minRise:-20,
  rise:75,
- stop:.08,
- take:.15,
- trail:.05,
- arm:.10,
- dailyLoss:5,
+ stop:.20,
+ take:.35,
+ trail:.12,
+ arm:.18,
+ dailyLoss:25,
  consecutiveLosses:5,
  cooldown:60*60*1000,
- stale:45000
+ stale:45000,
+ scanInterval:60000,
+ monitorInterval:15000,
+ healthInterval:5000,
+ flatGrace:30000,
+ buySlippage:.015,
+ sellSlippage:.02,
+ feePct:.0085,
+ rugcheck:true,
+ rugcheckFailClosed:true,
+ rugcheckCacheMs:10*60*1000,
+ rugcheckMaxScore:60,
+ startCash:100
+};
+
+const SOL_MINT="So11111111111111111111111111111111111111112";
+const EXCLUDED_MINTS=new Set([
+ SOL_MINT,
+ "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+ "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+ "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",  // USD1
+ "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",  // JUP
+ "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", // BONK
+ "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", // JitoSOL
+ "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So"   // mSOL
+]);
+
+const ENDPOINTS={
+ geckoTrending:"https://api.geckoterminal.com/api/v2/networks/solana/trending_pools",
+ geckoNew:"https://api.geckoterminal.com/api/v2/networks/solana/new_pools",
+ dexTokens:"https://api.dexscreener.com/tokens/v1/solana/",
+ dexProfiles:"https://api.dexscreener.com/token-profiles/latest/v1",
+ rugcheck:"https://api.rugcheck.xyz/v1/tokens/"
 };
 
 const names=[
@@ -198,19 +226,16 @@ const names=[
  "Volume Guard",
  "Age Guard",
  "Momentum Guard",
+ "Security Guard (RugCheck)",
  "Entry Controller",
  "Position Monitor",
  "Exit Controller",
  "Risk Auditor"
 ];
 
-$("agents").innerHTML=names.map((n,i)=>
- `<span class="agent">${i+1}. ${n}</span>`
-).join("");
-
 function fresh(){
  return {
-  cash:100,
+  cash:risk.startCash,
   positions:[],
   history:[],
   diagnostics:[],
@@ -222,6 +247,7 @@ function fresh(){
   wins:0,
   losses:0,
   realized:0,
+  costs:0,
   cooldowns:{}
  };
 }
@@ -237,15 +263,69 @@ let healthTimer=null;
 let monitorHealthy=false;
 let lastMonitor=0;
 let lastDiscovery=0;
+let sourceNote="";
+const rugCache=new Map();
 
 try{
  const saved=JSON.parse(localStorage.getItem(KEY));
  if(saved&&Array.isArray(saved.positions)){
   state={...fresh(),...saved};
+  if(!Array.isArray(state.history))state.history=[];
+  if(!Array.isArray(state.diagnostics))state.diagnostics=[];
+  if(!state.cooldowns||typeof state.cooldowns!=="object")state.cooldowns={};
+  if(!state.daily||typeof state.daily!=="object")state.daily={};
+  if(!Number.isFinite(state.costs))state.costs=0;
+
+  /* Migrate positions opened by the older version (no cost / fill data). */
+  for(const p of state.positions){
+   if(!Number.isFinite(p.cost))p.cost=p.qty*p.entry;
+   if(!Number.isFinite(p.peak))p.peak=p.entry;
+  }
  }
 }catch(e){}
 
-$("entries").checked=state.entries;
+$("entries").checked=!!state.entries;
+
+/* ---------- formatting helpers ---------- */
+
+function money(n){
+ return "$"+Number(n||0).toFixed(2);
+}
+
+function usd(n){
+ return Number.isFinite(n)?"$"+Math.round(n).toLocaleString("en-US"):"N/A";
+}
+
+function pct(fraction){
+ return Number((fraction*100).toFixed(2))+"%";
+}
+
+function signed(n){
+ return (n>0?"+":"")+Number(n.toFixed(2))+"%";
+}
+
+function hoursText(h){
+ if(h<1)return Math.round(h*60)+" minutes";
+ return Number(h.toFixed(2))+(h===1?" hour":" hours");
+}
+
+function minutesText(ms){
+ return Math.round(ms/60000)+" minutes";
+}
+
+function secondsText(ms){
+ return Math.round(ms/1000)+" seconds";
+}
+
+function today(){
+ return new Date().toLocaleDateString("en-CA");
+}
+
+function sleep(ms){
+ return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+/* ---------- logging ---------- */
 
 function save(){
  try{
@@ -253,14 +333,6 @@ function save(){
  }catch(e){
   console.error("Storage unavailable",e);
  }
-}
-
-function money(n){
- return "$"+Number(n||0).toFixed(2);
-}
-
-function today(){
- return new Date().toLocaleDateString("en-CA");
 }
 
 function log(message){
@@ -284,7 +356,7 @@ function diagnostic(message){
 
 function renderDiagnostics(){
  const box=$("diagnostics");
- box.innerHTML="";
+ box.textContent="";
 
  for(const d of state.diagnostics.slice(0,20)){
   const p=document.createElement("p");
@@ -300,6 +372,65 @@ function setStatus(text){
  $("status").textContent=text;
 }
 
+/* ---------- static UI built from config ---------- */
+
+function buildAgents(){
+ const box=$("agents");
+ box.textContent="";
+ names.forEach((n,i)=>{
+  const s=document.createElement("span");
+  s.className="agent";
+  s.textContent=(i+1)+". "+n;
+  box.appendChild(s);
+ });
+}
+
+function buildRiskRules(){
+ const lines=[
+  "Maximum purchase: "+money(risk.buy),
+  "Maximum positions: "+risk.max,
+  "Stop-loss trigger: -"+pct(risk.stop)+" (on executable sell price vs entry fill)",
+  "Take-profit trigger: +"+pct(risk.take),
+  "Trailing stop: "+pct(risk.trail)+" below peak after +"+pct(risk.arm)+" profit",
+  "Daily realized-loss limit: "+money(risk.dailyLoss),
+  "Maximum consecutive losses: "+risk.consecutiveLosses,
+  "Minimum liquidity: "+usd(risk.liquidity),
+  "Minimum volume: "+usd(risk.volume24h)+" (24h) or "+usd(risk.volume1h)+" (1h)",
+  "Pair age: "+hoursText(risk.minAge)+" to "+hoursText(risk.age),
+  "1h price change: "+signed(risk.minRise)+" to "+signed(risk.rise),
+  "RugCheck: "+(risk.rugcheck?
+   "reject rugged tokens, active mint/freeze authority and danger-level risks"+
+   (risk.rugcheckFailClosed?"; reject if RugCheck is unavailable":"; allow if RugCheck is unavailable"):
+   "disabled"),
+  "Simulated buy slippage: "+pct(risk.buySlippage)+" | sell slippage: "+pct(risk.sellSlippage),
+  "Simulated fees: "+pct(risk.feePct)+" per side",
+  "Stop-loss cooldown: "+minutesText(risk.cooldown),
+  "Stale-price threshold (open positions): "+secondsText(risk.stale),
+  "Discovery scan every "+secondsText(risk.scanInterval)+
+   " | position check every "+secondsText(risk.monitorInterval),
+  "Discovery freshness when no positions: "+secondsText(flatLimit())
+ ];
+
+ const box=$("riskRules");
+ box.textContent="";
+ for(const line of lines){
+  const p=document.createElement("p");
+  p.textContent=line;
+  box.appendChild(p);
+ }
+
+ $("riskNote").textContent=
+  "Experimental paper trading only. Fills are simulated from DexScreener prices with "+
+  "the slippage and fees above. RugCheck is a third-party heuristic, not a guarantee. "+
+  "Holder clustering, transfer restrictions and real execution are not modeled.";
+}
+
+/* ---------- health ---------- */
+
+function flatLimit(){
+ return risk.scanInterval+risk.flatGrace;
+}
+
 function isFresh(){
  if(!running||!monitorHealthy)return false;
 
@@ -311,7 +442,7 @@ function isFresh(){
  }
 
  return lastDiscovery>0 &&
-  Date.now()-lastDiscovery<=risk.stale;
+  Date.now()-lastDiscovery<=flatLimit();
 }
 
 function updateHealth(){
@@ -327,7 +458,15 @@ function updateHealth(){
  }
 }
 
-function checkToken(t){
+/* ---------- token filters ---------- */
+
+function volumePasses(t){
+ const h24ok=Number.isFinite(t.volume)&&t.volume>=risk.volume24h;
+ const h1ok=Number.isFinite(t.volume1h)&&t.volume1h>=risk.volume1h;
+ return h24ok||h1ok;
+}
+
+function marketReasons(t){
  const reasons=[];
 
  if(!Number.isFinite(t.price)||t.price<=0)
@@ -335,21 +474,39 @@ function checkToken(t){
 
  if(!Number.isFinite(t.liquidity)||
     t.liquidity<risk.liquidity)
-  reasons.push("Liquidity below $10,000");
+  reasons.push("Liquidity below "+usd(risk.liquidity));
 
- if(!Number.isFinite(t.volume)||
-    t.volume<risk.volume)
-  reasons.push("24h volume below $10,000");
+ if(!volumePasses(t))
+  reasons.push(
+   "Volume below "+usd(risk.volume24h)+" (24h) and below "+
+   usd(risk.volume1h)+" (1h)"
+  );
 
  if(!Number.isFinite(t.age)||
-    t.age<0||t.age>risk.age)
-  reasons.push("Pair age outside 0-24 hours");
+    t.age<risk.minAge||t.age>risk.age)
+  reasons.push(
+   "Pair age outside "+hoursText(risk.minAge)+" to "+hoursText(risk.age)
+  );
 
  if(!Number.isFinite(t.rise))
   reasons.push("1h price change unavailable");
-
  else if(t.rise>risk.rise)
-  reasons.push("1h price increase exceeds 75%");
+  reasons.push("1h price increase exceeds "+signed(risk.rise));
+ else if(t.rise<risk.minRise)
+  reasons.push("1h price drop exceeds "+signed(risk.minRise)+" (falling knife)");
+
+ return reasons;
+}
+
+function checkToken(t){
+ const reasons=marketReasons(t);
+
+ if(risk.rugcheck&&!reasons.length){
+  if(!t.rug)
+   reasons.push("RugCheck not checked yet");
+  else
+   reasons.push(...t.rug.reasons);
+ }
 
  return reasons;
 }
@@ -358,22 +515,29 @@ function parsePair(p){
  return {
   address:p.baseToken?.address||"",
   symbol:p.baseToken?.symbol||"Unknown",
+  dex:p.dexId||"",
   price:p.priceUsd==null?NaN:Number(p.priceUsd),
   liquidity:p.liquidity?.usd==null?
    NaN:Number(p.liquidity.usd),
   volume:p.volume?.h24==null?
    NaN:Number(p.volume.h24),
+  volume1h:p.volume?.h1==null?
+   NaN:Number(p.volume.h1),
   age:p.pairCreatedAt?
    (Date.now()-Number(p.pairCreatedAt))/3600000:NaN,
   rise:p.priceChange?.h1==null?
-   NaN:Number(p.priceChange.h1)
+   NaN:Number(p.priceChange.h1),
+  sources:[],
+  rug:null
  };
 }
 
-async function fetchJSON(url){
+/* ---------- network ---------- */
+
+async function fetchJSON(url,attempts=3){
  let lastError;
 
- for(let attempt=1;attempt<=3;attempt++){
+ for(let attempt=1;attempt<=attempts;attempt++){
   try{
    const controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),8000);
@@ -384,8 +548,11 @@ async function fetchJSON(url){
      signal:controller.signal
     });
 
-    if(!response.ok)
-     throw Error("HTTP "+response.status);
+    if(!response.ok){
+     const err=Error("HTTP "+response.status);
+     err.status=response.status;
+     throw err;
+    }
 
     return await response.json();
    }finally{
@@ -395,10 +562,11 @@ async function fetchJSON(url){
   }catch(error){
    lastError=error;
 
-   if(attempt<3){
-    await new Promise(resolve=>
-     setTimeout(resolve,attempt*1000)
-    );
+   /* Client errors (bad mint, not found) will not fix themselves. */
+   if(error.status>=400&&error.status<500&&error.status!==429)break;
+
+   if(attempt<attempts){
+    await sleep(attempt*1000);
    }
   }
  }
@@ -406,578 +574,231 @@ async function fetchJSON(url){
  throw lastError;
 }
 
-async function getTokens(){
- const profiles=await fetchJSON(
-  "https://api.dexscreener.com/token-profiles/latest/v1"
- );
+/* ---------- discovery ---------- */
 
- if(!Array.isArray(profiles))
-  throw Error("Invalid profile response");
-
- const addresses=[...new Set(
-  profiles.filter(p=>p.chainId==="solana")
-  .map(p=>p.tokenAddress)
-  .filter(Boolean)
- )].slice(0,30);
-
- if(!addresses.length)return [];
-
- let pairs=[];
-
- for(let i=0;i<addresses.length;i+=25){
-  const url=
-   "https://api.dexscreener.com/tokens/v1/solana/"+
-   addresses.slice(i,i+25).join(",");
-
-  const data=await fetchJSON(url);
-
-  if(!Array.isArray(data))
-   throw Error("Invalid pair response");
-
-  pairs.push(...data);
- }
-
- const map=new Map();
-
- for(const p of pairs){
-  if(p.chainId!=="solana"||
-     !p.baseToken?.address)
-   continue;
-
-  const t=parsePair(p);
-  const old=map.get(t.address);
-
-  if(!old||(t.liquidity||0)>(old.liquidity||0))
-   map.set(t.address,t);
- }
-
- return [...map.values()]
-  .sort((a,b)=>(b.volume||0)-(a.volume||0))
-  .slice(0,35);
+function geckoMint(id){
+ const s=String(id||"");
+ return s.startsWith("solana_")?s.slice(7):"";
 }
 
-function showTokens(){
- const box=$("tokens");
- box.innerHTML="";
+function parseGeckoPool(pool){
+ const a=pool?.attributes||{};
+ const base=geckoMint(pool?.relationships?.base_token?.data?.id);
+ const quote=geckoMint(pool?.relationships?.quote_token?.data?.id);
 
- let passed=0;
+ /* Price and change fields describe the base token; skip pools where the
+    candidate would be the quote token. */
+ if(!base||EXCLUDED_MINTS.has(base))return null;
 
- for(const t of tokens){
-  const reasons=checkToken(t);
+ const parts=String(a.name||"").split(" / ");
+ const created=a.pool_created_at?Date.parse(a.pool_created_at):NaN;
 
-  if(!reasons.length)passed++;
-
-  const div=document.createElement("div");
-  div.className="token";
-
-  const h=document.createElement("h3");
-  h.textContent=t.symbol;
-  div.appendChild(h);
-
-  const info=document.createElement("p");
-  info.textContent=
-   "Price: $"+
-   (Number.isFinite(t.price)?t.price.toPrecision(6):"N/A")+
-   " | Liquidity: "+money(t.liquidity)+
-   " | Volume: "+money(t.volume)+
-   " | Age: "+
-   (Number.isFinite(t.age)?t.age.toFixed(1)+"h":"unknown")+
-   " | 1h change: "+
-   (Number.isFinite(t.rise)?t.rise.toFixed(1)+"%":"unknown");
-
-  div.appendChild(info);
-
-  const result=document.createElement("p");
-  result.className=reasons.length?"yellow":"green";
-  result.textContent=reasons.length?
-   "⚠ Does not meet entry filters":
-   "✅ Passed market entry filters";
-
-  div.appendChild(result);
-
-  for(const reason of reasons){
-   const p=document.createElement("p");
-   p.className="bad";
-   p.textContent="❌ "+reason;
-   div.appendChild(p);
-  }
-
-  const address=document.createElement("small");
-  address.textContent=t.address;
-  div.appendChild(address);
-
-  box.appendChild(div);
- }
-
- $("summary").textContent=
-  tokens.length+" tokens | "+
-  passed+" passed | "+
-  (tokens.length-passed)+" rejected";
-
- if(!tokens.length)
-  box.textContent="No recent Solana pairs returned.";
+ return {
+  address:base,
+  symbol:parts[0]||"Unknown",
+  dex:pool?.relationships?.dex?.data?.id||"",
+  price:a.base_token_price_usd==null?NaN:Number(a.base_token_price_usd),
+  liquidity:a.reserve_in_usd==null?NaN:Number(a.reserve_in_usd),
+  volume:a.volume_usd?.h24==null?NaN:Number(a.volume_usd.h24),
+  volume1h:a.volume_usd?.h1==null?NaN:Number(a.volume_usd.h1),
+  age:Number.isFinite(created)?(Date.now()-created)/3600000:NaN,
+  rise:a.price_change_percentage?.h1==null?
+   NaN:Number(a.price_change_percentage.h1),
+  sources:[],
+  rug:null,
+  quote
+ };
 }
 
-function cooldownRemaining(address){
- const expiry=state.cooldowns[address]||0;
- return Math.max(0,expiry-Date.now());
-}
-
-function buy(t){
- if(!running||!state.entries||state.locked)return;
-
- if(!isFresh()){
-  diagnostic("BUY BLOCKED: monitoring unhealthy");
-  return;
- }
-
- if(state.positions.length>=risk.max)return;
-
- if(state.cash<risk.buy){
-  diagnostic("BUY BLOCKED: insufficient cash");
-  return;
- }
-
- if(state.positions.some(p=>p.address===t.address))
-  return;
-
- if(cooldownRemaining(t.address)>0){
-  diagnostic("COOLDOWN: "+t.symbol+" cannot be repurchased yet");
-  return;
- }
-
- if(checkToken(t).length)return;
-
- state.cash-=risk.buy;
-
- state.positions.push({
-  address:t.address,
-  symbol:t.symbol,
-  qty:risk.buy/t.price,
-  entry:t.price,
-  lastPrice:t.price,
-  peak:t.price,
-  lastUpdate:Date.now()
- });
-
- log("PAPER BUY "+t.symbol+" $5.00");
- diagnostic("Purchased "+t.symbol+" for $5");
- render();
-}
-
-function sell(p,price,reason){
- if(!Number.isFinite(price)||price<=0)return;
-
- const proceeds=p.qty*price;
- const profit=proceeds-p.qty*p.entry;
- const change=(price/p.entry-1)*100;
-
- state.cash+=proceeds;
- state.positions=state.positions.filter(x=>x!==p);
-
- state.completed++;
- state.realized+=profit;
-
- if(profit>0)state.wins++;
- if(profit<0)state.losses++;
-
- state.streak=profit<0?state.streak+1:0;
-
- const date=today();
- state.daily[date]=(state.daily[date]||0)+profit;
-
- log(
-  "PAPER SELL "+p.symbol+
-  " | Proceeds "+money(proceeds)+
-  " | P/L "+money(profit)+
-  " | Return "+change.toFixed(2)+"%"+
-  " | "+reason
- );
-
- if(reason==="Stop loss"){
-  state.cooldowns[p.address]=Date.now()+risk.cooldown;
-
-  const overshoot=Math.max(0,-change-risk.stop*100);
-
-  diagnostic(
-   "STOP LOSS "+p.symbol+
-   " | Trigger -8%"+
-   " | Observed exit "+change.toFixed(2)+"%"+
-   " | Overshoot "+overshoot.toFixed(2)+
-   " percentage points"+
-   " | 60-minute cooldown started"
-  );
- }else{
-  diagnostic("Sold "+p.symbol+" | "+reason);
- }
-
- if(
-  state.daily[date]<=-risk.dailyLoss||
-  state.streak>=risk.consecutiveLosses
- ){
-  state.locked=true;
-  running=false;
-  clearTimers();
-  setStatus("Risk lock: trading stopped");
- }
-
- render();
-}
-
-async function updatePositions(){
- if(monitorBusy||!running)return;
-
- if(!state.positions.length){
-  monitorHealthy=
-   lastDiscovery>0 &&
-   Date.now()-lastDiscovery<=risk.stale;
-
-  lastMonitor=Date.now();
-  updateHealth();
-  return;
- }
-
- monitorBusy=true;
-
- try{
-  const addresses=[...new Set(
-   state.positions.map(p=>p.address)
-  )];
-
-  const prices=new Map();
-
-  for(let i=0;i<addresses.length;i+=25){
-   const url=
-    "https://api.dexscreener.com/tokens/v1/solana/"+
-    addresses.slice(i,i+25).join(",");
-
-   const pairs=await fetchJSON(url);
-
-   if(!Array.isArray(pairs))
-    throw Error("Invalid price response");
-
-   for(const pair of pairs){
-    if(pair.chainId!=="solana")continue;
-
-    const address=pair.baseToken?.address;
-    const price=Number(pair.priceUsd);
-    const liquidity=Number(pair.liquidity?.usd||0);
-
-    if(!address||!Number.isFinite(price)||price<=0)
-     continue;
-
-    const old=prices.get(address);
-
-    if(!old||liquidity>old.liquidity)
-     prices.set(address,{price,liquidity});
-   }
-  }
-
-  const now=Date.now();
-
-  for(const p of [...state.positions]){
-   const result=prices.get(p.address);
-
-   if(!result){
-    diagnostic("PRICE MISSING: "+p.symbol);
-    continue;
-   }
-
-   const price=result.price;
-
-   p.lastPrice=price;
-   p.lastUpdate=now;
-   p.peak=Math.max(p.peak||p.entry,price);
-
-   if(price<=p.entry*(1-risk.stop)){
-    sell(p,price,"Stop loss");
-   }
-   else if(price>=p.entry*(1+risk.take)){
-    sell(p,price,"Take profit");
-   }
-   else if(
-    p.peak>=p.entry*(1+risk.arm)&&
-    price<=p.peak*(1-risk.trail)
-   ){
-    sell(p,price,"Trailing stop");
-   }
-  }
-
-  lastMonitor=now;
-
-  monitorHealthy=state.positions.every(p=>
-   p.lastUpdate &&
-   now-p.lastUpdate<=risk.stale
-  );
-
-  if(!monitorHealthy)
-   diagnostic("WARNING: one or more position prices are stale");
-
-  updateHealth();
-  render();
-
- }catch(error){
-  monitorHealthy=false;
-
-  $("monitorStatus").textContent=
-   "⚠ Monitoring failed: "+error.message+
-   " | New buys blocked";
-
-  diagnostic(
-   "PRICE MONITORING FAILED: "+
-   error.message+
-   " | Automatic retry next cycle"
-  );
-
- }finally{
-  monitorBusy=false;
- }
-}
-
-async function scan(){
- if(scanBusy)return;
- scanBusy=true;
-
- setStatus("Scanning live Solana data...");
-
- try{
-  tokens=await getTokens();
-  lastDiscovery=Date.now();
-
-  $("updated").textContent=
-   "Updated: "+new Date().toLocaleTimeString();
-
-  showTokens();
-
-  if(running&&state.entries&&!state.locked){
-   if(state.positions.length){
-    await updatePositions();
-   }else{
-    monitorHealthy=true;
-    lastMonitor=Date.now();
-   }
-
-   if(isFresh()){
-    for(const t of tokens){
-     if(state.positions.length>=risk.max)break;
-     if(!checkToken(t).length)buy(t);
-    }
-   }else{
-    diagnostic("NEW BUYS BLOCKED: monitoring unhealthy");
-   }
-  }
-
-  render();
-  updateHealth();
-
-  setStatus(
-   (running?"Bot running":"Paused")+
-   " | Scan complete: "+tokens.length+" tokens"
-  );
-
- }catch(error){
-  monitorHealthy=false;
-
-  setStatus("Scan error: "+error.message);
-
-  diagnostic(
-   "DISCOVERY FAILED: "+error.message+
-   " | New buys blocked"
-  );
-
- }finally{
-  scanBusy=false;
- }
-}
-
-function render(){
- let value=0;
- let unrealized=0;
-
- for(const p of state.positions){
-  const price=p.lastPrice||p.entry;
-  value+=p.qty*price;
-  unrealized+=p.qty*(price-p.entry);
- }
-
- const equity=state.cash+value;
-
- $("cash").textContent=money(state.cash);
- $("equity").textContent=money(equity);
- $("pnl").textContent=money(equity-100);
- $("count").textContent=state.positions.length;
-
- $("completed").textContent=state.completed;
- $("wins").textContent=state.wins;
- $("losses").textContent=state.losses;
-
- $("winrate").textContent=state.completed?
-  (100*state.wins/state.completed).toFixed(1)+"%":"0%";
-
- $("realized").textContent=money(state.realized);
- $("unrealized").textContent=money(unrealized);
-
- $("positions").innerHTML="";
-
- for(const p of state.positions){
-  const div=document.createElement("div");
-  div.className="token";
-
-  const price=p.lastPrice||p.entry;
-  const profit=p.qty*(price-p.entry);
-  const age=p.lastUpdate?
-   Math.floor((Date.now()-p.lastUpdate)/1000):999999;
-
-  const h=document.createElement("h3");
-  h.textContent=p.symbol;
-  div.appendChild(h);
-
-  const details=document.createElement("p");
-  details.textContent=
-   "Value: "+money(p.qty*price)+
-   " | P/L: "+money(profit);
-  div.appendChild(details);
-
-  const updated=document.createElement("p");
-  updated.className=age>45?"bad":"green";
-  updated.textContent=
-   "Last price update: "+
-   (p.lastUpdate?
-    new Date(p.lastUpdate).toLocaleTimeString():
-    "Unavailable")+
-   (age>45?" | ⚠ STALE PRICE":" | Fresh");
-
-  div.appendChild(updated);
-
-  $("positions").appendChild(div);
- }
-
- if(!state.positions.length)
-  $("positions").textContent="No open positions";
-
- $("history").innerHTML="";
-
- for(const h of state.history.slice(0,50)){
-  const p=document.createElement("p");
-  p.textContent=h.time+" | "+h.message;
-  $("history").appendChild(p);
- }
-
- if(!state.history.length)
-  $("history").textContent="No trades";
-
- $("lock").textContent=state.locked?
-  "Trading locked. Reset account to unlock.":"";
-
- renderDiagnostics();
- save();
-}
-
-function clearTimers(){
- clearInterval(scanTimer);
- clearInterval(monitorTimer);
- clearInterval(healthTimer);
-}
-
-function startBot(){
- if(state.locked){
-  setStatus("Risk locked. Reset account to unlock.");
-  return;
- }
-
- running=true;
- monitorHealthy=false;
- clearTimers();
-
- scanTimer=setInterval(scan,60000);
- monitorTimer=setInterval(updatePositions,15000);
- healthTimer=setInterval(()=>{
-  updateHealth();
-  render();
- },5000);
-
- setStatus("Bot running | Checking monitoring health");
-
- updatePositions();
- scan();
-}
-
-function pauseBot(){
- running=false;
- monitorHealthy=false;
- clearTimers();
- setStatus("Paused");
- $("monitorStatus").textContent="Monitoring paused";
- render();
-}
-
-function stopBot(){
- running=false;
- monitorHealthy=false;
- clearTimers();
- state.locked=true;
- setStatus("Emergency stopped");
- $("monitorStatus").textContent="Monitoring stopped";
- render();
-}
-
-function toggleEntries(){
- state.entries=$("entries").checked;
- save();
-
- setStatus(state.entries?
-  "Experimental entries enabled":
-  "Experimental entries disabled");
-}
-
-function resetAccount(){
- if(!confirm(
-  "Reset the $100 paper account and erase all V5 trades?"
- ))return;
-
- running=false;
- monitorHealthy=false;
- clearTimers();
-
- state=fresh();
- tokens=[];
- lastMonitor=0;
- lastDiscovery=0;
-
- $("entries").checked=false;
-
- render();
- showTokens();
- setStatus("Paper account reset | Paused");
- $("monitorStatus").textContent="Monitoring idle";
-}
-
-function exportCSV(){
- const rows=[
-  ["Time","Event"],
-  ...state.history.map(h=>[h.time,h.message])
+async function discoverCandidates(){
+ const found=new Map();
+ const notes=[];
+ let organicOk=0;
+
+ const add=(mint,label)=>{
+  if(!mint||EXCLUDED_MINTS.has(mint))return;
+  if(!found.has(mint))found.set(mint,{sources:new Set(),gecko:null});
+  found.get(mint).sources.add(label);
+ };
+
+ const geckoSources=[
+  ["GeckoTerminal trending",ENDPOINTS.geckoTrending],
+  ["GeckoTerminal new pools",ENDPOINTS.geckoNew]
  ];
 
- const csv=rows.map(row=>
-  row.map(s=>'"'+String(s).replaceAll('"','""')+'"').join(",")
- ).join("\r\n");
+ for(const [label,url] of geckoSources){
+  try{
+   const data=await fetchJSON(url);
+   if(!Array.isArray(data?.data))throw Error("Invalid response");
 
- const url=URL.createObjectURL(
-  new Blob([csv],{type:"text/csv"})
- );
+   let count=0;
+   for(const pool of data.data){
+    const t=parseGeckoPool(pool);
+    if(!t)continue;
+    add(t.address,label);
+    const slot=found.get(t.address);
+    if(slot&&(!slot.gecko||(t.liquidity||0)>(slot.gecko.liquidity||0)))
+     slot.gecko=t;
+    count++;
+   }
+   organicOk++;
+   notes.push(label+": "+count+" pools");
+  }catch(error){
+   notes.push(label+" failed ("+error.message+")");
+  }
+ }
 
- const a=document.createElement("a");
- a.href=url;
- a.download="solana-v5-trades.csv";
- a.click();
+ let fallbackUsed=false;
 
- setTimeout(()=>URL.revokeObjectURL(url),1000);
+ if(found.size===0){
+  try{
+   const profiles=await fetchJSON(ENDPOINTS.dexProfiles);
+   if(!Array.isArray(profiles))throw Error("Invalid profile response");
+
+   let count=0;
+   for(const p of profiles){
+    if(p.chainId!=="solana"||!p.tokenAddress)continue;
+    add(p.tokenAddress,"DexScreener profiles (fallback)");
+    count++;
+   }
+   fallbackUsed=true;
+   notes.push("DexScreener profiles fallback: "+count+" Solana tokens");
+  }catch(error){
+   notes.push("DexScreener profiles fallback failed ("+error.message+")");
+  }
+ }
+
+ if(found.size===0&&organicOk===0&&!fallbackUsed)
+  throw Error("All discovery sources failed");
+
+ return {found,notes};
 }
 
-render();
-scan();
+async function enrichWithDexScreener(mints){
+ const best=new Map();
+ let failures=0;
 
-</script>
-</main>
-</body>
-</html>
+ for(let i=0;i<mints.length;i+=30){
+  const batch=mints.slice(i,i+30);
+  const wanted=new Set(batch);
+
+  try{
+   const data=await fetchJSON(ENDPOINTS.dexTokens+batch.join(","));
+   if(!Array.isArray(data))throw Error("Invalid pair response");
+
+   for(const p of data){
+    if(p.chainId!=="solana")continue;
+    const mint=p.baseToken?.address;
+    if(!mint||!wanted.has(mint))continue;
+
+    const t=parsePair(p);
+    const old=best.get(mint);
+
+    if(!old||(t.liquidity||0)>(old.liquidity||0))
+     best.set(mint,t);
+   }
+  }catch(error){
+   failures++;
+  }
+ }
+
+ return {best,failures};
+}
+
+async function getTokens(){
+ const {found,notes}=await discoverCandidates();
+ const mints=[...found.keys()].slice(0,90);
+
+ const {best,failures}=await enrichWithDexScreener(mints);
+ if(failures)notes.push("DexScreener enrichment: "+failures+" batch(es) failed");
+
+ const out=[];
+
+ for(const mint of mints){
+  const slot=found.get(mint);
+  let t=best.get(mint);
+
+  if(!t&&slot.gecko){
+   t={...slot.gecko};
+   t.sources=["GeckoTerminal data (DexScreener pair unavailable)"];
+  }
+
+  if(!t)continue;
+
+  t.sources=[...slot.sources,...t.sources.filter(s=>s.startsWith("GeckoTerminal data"))];
+  out.push(t);
+ }
+
+ sourceNote=notes.join(" | ");
+
+ return out
+  .sort((a,b)=>(b.volume1h||0)-(a.volume1h||0))
+  .slice(0,40);
+}
+
+/* ---------- RugCheck ---------- */
+
+function evaluateRugReport(d){
+ const reasons=[];
+
+ if(d.rugged===true)reasons.push("RugCheck: token marked rugged");
+
+ const risks=Array.isArray(d.risks)?d.risks:[];
+
+ for(const r of risks){
+  const name=String(r?.name||"");
+  const level=String(r?.level||"").toLowerCase();
+
+  if(/mint authority|freeze authority/i.test(name))
+   reasons.push("RugCheck: "+name);
+  else if(level==="danger")
+   reasons.push("RugCheck danger: "+name+(r.value?" ("+r.value+")":""));
+ }
+
+ const score=Number(d.score_normalised);
+ if(Number.isFinite(score)&&score>risk.rugcheckMaxScore)
+  reasons.push("RugCheck risk score "+score+" above "+risk.rugcheckMaxScore);
+
+ return [...new Set(reasons)];
+}
+
+async function rugCheckToken(mint){
+ const cached=rugCache.get(mint);
+ if(cached&&Date.now()-cached.at<=risk.rugcheckCacheMs)return cached.result;
+
+ try{
+  const d=await fetchJSON(
+   ENDPOINTS.rugcheck+encodeURIComponent(mint)+"/report/summary",
+   2
+  );
+
+  if(!d||typeof d!=="object"||!Array.isArray(d.risks))
+   throw Error("Invalid RugCheck response");
+
+  const reasons=evaluateRugReport(d);
+  const result={ok:reasons.length===0,reasons,unavailable:false};
+  rugCache.set(mint,{at:Date.now(),result});
+  return result;
+
+ }catch(error){
+  return {
+   ok:!risk.rugcheckFailClosed,
+   reasons:risk.rugcheckFailClosed?
+    ["RugCheck unavailable ("+error.message+"), rejected for safety"]:[],
+   unavailable:true,
+   note:"RugCheck unavailable ("+error.message+")"
+  };
+ }
+}
+
+async function applyRugChecks(list){
+ if(!risk.rugcheck)return;
+
+ const candidates=list.filter(t=>marketReasons(t).length===0);
+ let unavailable=0;
+
+ for(const t of candidates){
+  const wasCached=rugCache.has(t.address)&&
+   Date.now()-rugCache.get(t.address).at<=risk.rugcheckCacheMs;
+
+  t.rug=await rugCheckToken(t.address);
