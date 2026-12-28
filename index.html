@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Solana Agent Desk V5.1</title>
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+<title>Solana Agent Desk V5.2</title>
 
 <style>
 *{box-sizing:border-box}
@@ -12,7 +13,7 @@ background:#0b1120;
 color:#edf4ff;
 font-family:Arial,sans-serif;
 margin:0;
-padding:15px;
+padding:15px
 }
 main{max-width:900px;margin:auto}
 h1{color:#32d5ff}
@@ -21,18 +22,18 @@ h2{margin-top:0}
 background:#1e2b40;
 padding:20px;
 margin:18px 0;
-border-radius:20px;
+border-radius:22px
 }
 button{
 background:#079b77;
 color:white;
 border:0;
-border-radius:12px;
+border-radius:14px;
 padding:14px;
 margin:5px;
-font-size:15px;
+font-size:16px;
 font-weight:bold;
-cursor:pointer;
+cursor:pointer
 }
 button:disabled{opacity:.45}
 .gray{background:#4b5c72}
@@ -46,24 +47,24 @@ button:disabled{opacity:.45}
 display:flex;
 justify-content:space-between;
 gap:12px;
-margin:14px 0;
+margin:14px 0
 }
 .token{
 border-top:1px solid #40516b;
 padding:15px 0;
-overflow-wrap:anywhere;
+overflow-wrap:anywhere
 }
 .agent{
 display:inline-block;
 background:#30425e;
 border-radius:12px;
 padding:10px;
-margin:5px;
+margin:5px
 }
 input[type=checkbox]{
 width:22px;
 height:22px;
-vertical-align:middle;
+vertical-align:middle
 }
 small{color:#a9b7ce}
 p{overflow-wrap:anywhere}
@@ -73,16 +74,26 @@ p{overflow-wrap:anywhere}
 <body>
 <main>
 
-<h1>🚀 Solana Agent Desk V5.1</h1>
-<p>Automated Solana Paper Trading Dashboard</p>
+<h1>🚀 Solana Agent Desk V5.2</h1>
+<p>Scanner Recovery Edition | Paper Trading</p>
 
 <div class="card">
 <h2>💰 Paper Wallet</h2>
-<div class="row"><span>Cash</span><b id="cash">$100.00</b></div>
-<div class="row"><span>Portfolio</span><b id="equity">$100.00</b></div>
-<div class="row"><span>P/L</span><b id="pnl">$0.00</b></div>
-<div class="row"><span>Positions</span><b id="count">0</b></div>
-<div class="row"><span>Sim Costs</span><b id="costs">$0.00</b></div>
+<div class="row">
+<span>Cash</span><b id="cash">$100.00</b>
+</div>
+<div class="row">
+<span>Portfolio</span><b id="equity">$100.00</b>
+</div>
+<div class="row">
+<span>P/L</span><b id="pnl">$0.00</b>
+</div>
+<div class="row">
+<span>Positions</span><b id="count">0</b>
+</div>
+<div class="row">
+<span>Sim Costs</span><b id="costs">$0.00</b>
+</div>
 <p class="green">✅ PAPER TRADING ONLY</p>
 </div>
 
@@ -91,20 +102,28 @@ p{overflow-wrap:anywhere}
 
 <button onclick="startBot()">▶ Start</button>
 <button class="gray" onclick="pauseBot()">⏸ Pause</button>
-<button class="red" onclick="stopBot()">🛑 Emergency Stop</button>
-<button class="amber" id="unlockBtn" onclick="unlockTrading()" disabled>🔓 Unlock Trading</button>
+<button class="red" onclick="stopBot()">
+🛑 Emergency Stop
+</button>
+<button class="amber" id="unlockBtn"
+onclick="unlockTrading()" disabled>
+🔓 Unlock Trading
+</button>
 <button onclick="scan()">🔎 Scan Now</button>
 
 <p id="status" class="yellow">Paused</p>
-<p id="monitorStatus" class="muted">Monitoring idle</p>
+<p id="monitorStatus" class="muted">
+Monitoring idle
+</p>
 </div>
 
 <div class="card">
-<h2>🛡️ Risk Manager V5.1</h2>
+<h2>🛡️ Risk Manager V5.2</h2>
 <div id="riskRules"></div>
 
 <label>
-<input type="checkbox" id="entries" onchange="toggleEntries()">
+<input type="checkbox" id="entries"
+onchange="toggleEntries()">
 Enable paper entries
 </label>
 
@@ -115,21 +134,35 @@ Enable paper entries
 <div class="card">
 <h2>🤖 Trading Agents</h2>
 <div id="agents"></div>
-<p class="muted">Strategy and safety modules</p>
 </div>
 
 <div class="card">
 <h2>📊 Performance</h2>
-<div class="row"><span>Completed Trades</span><b id="completed">0</b></div>
-<div class="row"><span>Wins</span><b id="wins">0</b></div>
-<div class="row"><span>Losses</span><b id="losses">0</b></div>
-<div class="row"><span>Win Rate</span><b id="winrate">0%</b></div>
-<div class="row"><span>Realized P/L</span><b id="realized">$0.00</b></div>
-<div class="row"><span>Unrealized P/L</span><b id="unrealized">$0.00</b></div>
+<div class="row">
+<span>Completed Trades</span>
+<b id="completed">0</b>
+</div>
+<div class="row">
+<span>Wins</span><b id="wins">0</b>
+</div>
+<div class="row">
+<span>Losses</span><b id="losses">0</b>
+</div>
+<div class="row">
+<span>Win Rate</span><b id="winrate">0%</b>
+</div>
+<div class="row">
+<span>Realized P/L</span>
+<b id="realized">$0.00</b>
+</div>
+<div class="row">
+<span>Unrealized P/L</span>
+<b id="unrealized">$0.00</b>
+</div>
 </div>
 
 <div class="card">
-<h2>📡 Solana Token Scanner</h2>
+<h2>📡 Solana Token Scanner V5.2</h2>
 <p id="updated">Waiting...</p>
 <p id="sources" class="muted"></p>
 <p id="summary"></p>
@@ -143,7 +176,9 @@ Enable paper entries
 
 <div class="card">
 <h2>📋 Trade History</h2>
-<button class="gray" onclick="exportCSV()">Download Trade History CSV</button>
+<button class="gray" onclick="exportCSV()">
+Download Trade History CSV
+</button>
 <div id="history">No trades</div>
 </div>
 
@@ -154,7 +189,9 @@ Enable paper entries
 
 <div class="card">
 <h2>⚙️ Account Controls</h2>
-<button class="red" onclick="resetAccount()">Reset Paper Account</button>
+<button class="red" onclick="resetAccount()">
+Reset Paper Account
+</button>
 </div>
 
 </main>
@@ -162,26 +199,35 @@ Enable paper entries
 <script>
 "use strict";
 
+/* =========================
+   CONFIGURATION
+========================= */
+
 const el=id=>document.getElementById(id);
 const money=n=>"$"+Number(n||0).toFixed(2);
-const fmt=n=>Number.isFinite(n)?"$"+Math.round(n).toLocaleString():"N/A";
+const fmt=n=>Number.isFinite(n)
+?"$"+Math.round(n).toLocaleString():"N/A";
 
 const STORAGE="solana-agent-desk-v5";
 const START_CASH=100;
 const BUY_SIZE=5;
 const MAX_POS=5;
+
 const MIN_LIQ=12000;
 const MIN_AGE=.17;
 const MAX_AGE=72;
+
 const FEE=.0085;
 const BUY_SLIP=.015;
 const SELL_SLIP=.02;
+
 const SCAN_MS=60000;
 const MONITOR_MS=15000;
 const STALE_MS=45000;
 
-const GECKO="https://api.geckoterminal.com/api/v2/networks/solana/";
-const DEX="https://api.dexscreener.com/tokens/v1/solana/";
+const DEX="https://api.dexscreener.com";
+const GECKO=
+"https://api.geckoterminal.com/api/v2/networks/solana/";
 
 const EXCLUDED=new Set([
 "So11111111111111111111111111111111111111112",
@@ -189,19 +235,22 @@ const EXCLUDED=new Set([
 "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
 "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
 "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-"J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
-"mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So"
+"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
 ]);
 
 const AGENTS=[
-"Discovery","Liquidity","Momentum","RugCheck",
-"Slippage","Sizing","Risk","Monitor",
-"Health","Journal","Diagnostics"
+"Discovery","Liquidity","Momentum",
+"RugCheck","Slippage","Sizing",
+"Risk","Monitor","Health",
+"Journal","Diagnostics"
 ];
 
+/* =========================
+   PAPER ACCOUNT
+========================= */
+
 function freshAccount(){
-return {
+return{
 cash:START_CASH,
 positions:[],
 history:[],
@@ -223,28 +272,44 @@ let account=freshAccount();
 
 try{
 const saved=JSON.parse(localStorage.getItem(STORAGE));
+
 if(saved&&Array.isArray(saved.positions)){
 account={...freshAccount(),...saved};
-if(!Array.isArray(account.history))account.history=[];
-if(!Array.isArray(account.diagnostics))account.diagnostics=[];
-if(!account.daily||typeof account.daily!=="object")account.daily={};
-if(!account.cooldowns||typeof account.cooldowns!=="object")account.cooldowns={};
+
+if(!Array.isArray(account.history))
+account.history=[];
+
+if(!Array.isArray(account.diagnostics))
+account.diagnostics=[];
+
+if(!account.daily||typeof account.daily!=="object")
+account.daily={};
+
+if(!account.cooldowns||
+typeof account.cooldowns!=="object")
+account.cooldowns={};
+
 for(const p of account.positions){
-if(!Number.isFinite(p.cost))p.cost=p.qty*p.entry;
-if(!Number.isFinite(p.peak))p.peak=p.entry;
+if(!Number.isFinite(p.cost))
+p.cost=p.qty*p.entry;
+
+if(!Number.isFinite(p.peak))
+p.peak=p.entry;
 }
 }
 }catch(err){
-console.warn("Storage load error",err);
+console.warn("Storage error",err);
 }
 
 let running=false;
 let scanning=false;
 let monitoring=false;
 let tokens=[];
+
 let scanTimer=null;
 let monitorTimer=null;
 let displayTimer=null;
+
 let scanTime=0;
 let monitorHealthy=false;
 let sourceStatus="";
@@ -254,9 +319,11 @@ const rugCache=new Map();
 
 function save(){
 try{
-localStorage.setItem(STORAGE,JSON.stringify(account));
+localStorage.setItem(
+STORAGE,JSON.stringify(account)
+);
 }catch(err){
-console.warn("Storage error",err);
+console.warn("Save error",err);
 }
 }
 
@@ -265,7 +332,10 @@ account.diagnostics.unshift({
 time:new Date().toLocaleTimeString(),
 message
 });
-account.diagnostics=account.diagnostics.slice(0,100);
+
+account.diagnostics=
+account.diagnostics.slice(0,100);
+
 save();
 renderDiagnostics();
 }
@@ -275,6 +345,7 @@ account.history.unshift({
 time:new Date().toLocaleString(),
 message
 });
+
 account.history=account.history.slice(0,500);
 save();
 }
@@ -282,73 +353,337 @@ save();
 function renderDiagnostics(){
 const box=el("diagnostics");
 box.textContent="";
+
 for(const item of account.diagnostics.slice(0,25)){
 const p=document.createElement("p");
 p.textContent=item.time+" | "+item.message;
 box.appendChild(p);
 }
-if(!account.diagnostics.length)box.textContent="Waiting...";
+
+if(!account.diagnostics.length)
+box.textContent="Waiting...";
 }
 
 function today(){
-return new Date().toLocaleDateString("en-CA");
+const d=new Date();
+return d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
 }
 
 function dailyLimit(){
-return (account.daily[today()]||0)<=-25;
+return(account.daily[today()]||0)<=-25;
 }
 
 function sleep(ms){
 return new Promise(resolve=>setTimeout(resolve,ms));
 }
 
+/* =========================
+   API REQUEST ENGINE
+========================= */
+
 async function getJSON(url,retries=2){
 let lastError;
+
 for(let attempt=0;attempt<retries;attempt++){
 const controller=new AbortController();
-const timeout=setTimeout(()=>controller.abort(),8000);
+const timeout=setTimeout(
+()=>controller.abort(),10000
+);
+
 try{
 const response=await fetch(url,{
 cache:"no-store",
 signal:controller.signal
 });
+
 if(!response.ok){
-const error=new Error("HTTP "+response.status);
-error.status=response.status;
-throw error;
+const err=new Error("HTTP "+response.status);
+err.status=response.status;
+throw err;
 }
+
 return await response.json();
+
 }catch(err){
 lastError=err;
-if(err.status>=400&&err.status<500&&err.status!==429)break;
-if(attempt+1<retries)await sleep(1000*(attempt+1));
+
+if(err.status>=400&&
+err.status<500&&
+err.status!==429)break;
+
+if(attempt+1<retries)
+await sleep(1000*(attempt+1));
+
 }finally{
 clearTimeout(timeout);
 }
 }
+
 throw lastError;
 }
 
-/* FIXED TOKEN PARSER */
+/* =========================
+   TOKEN PARSER
+========================= */
 
 function parseToken(pair){
-return {
+return{
 address:pair.baseToken?.address||"",
 symbol:pair.baseToken?.symbol||"Unknown",
 dex:pair.dexId||"",
-price:pair.priceUsd==null?NaN:Number(pair.priceUsd),
-liquidity:pair.liquidity?.usd==null?NaN:Number(pair.liquidity.usd),
-volume:pair.volume?.h24==null?NaN:Number(pair.volume.h24),
-volume1h:pair.volume?.h1==null?NaN:Number(pair.volume.h1),
-age:pair.pairCreatedAt?
-(Date.now()-Number(pair.pairCreatedAt))/3600000:NaN,
-rise:pair.priceChange?.h1==null?NaN:Number(pair.priceChange.h1),
+
+price:pair.priceUsd==null
+?NaN:Number(pair.priceUsd),
+
+liquidity:pair.liquidity?.usd==null
+?NaN:Number(pair.liquidity.usd),
+
+volume:pair.volume?.h24==null
+?NaN:Number(pair.volume.h24),
+
+volume1h:pair.volume?.h1==null
+?NaN:Number(pair.volume.h1),
+
+age:pair.pairCreatedAt
+?(Date.now()-Number(pair.pairCreatedAt))/3600000
+:NaN,
+
+rise:pair.priceChange?.h1==null
+?NaN:Number(pair.priceChange.h1),
+
 sources:[],
 rug:null
 };
 }
 
-/* TOKEN FILTERS */
+/* =========================
+   V5.2 DISCOVERY ENGINE
+========================= */
+
+async function discoverDex(){
+const endpoints=[
+["DEX Profiles",
+DEX+"/token-profiles/latest/v1"],
+
+["DEX Recent",
+DEX+"/token-profiles/recent-updates/v1"],
+
+["DEX Boosts",
+DEX+"/token-boosts/latest/v1"]
+];
+
+const addresses=new Set();
+const reports=[];
+
+for(const [name,url] of endpoints){
+try{
+const data=await getJSON(url);
+
+if(!Array.isArray(data))
+throw new Error("Invalid response");
+
+let count=0;
+
+for(const item of data){
+if(item.chainId!=="solana")continue;
+
+const address=item.tokenAddress;
+
+if(!address||EXCLUDED.has(address))
+continue;
+
+addresses.add(address);
+count++;
+}
+
+reports.push(name+": "+count);
+
+}catch(err){
+reports.push(name+" error: "+err.message);
+}
+}
+
+return{
+addresses:[...addresses],
+reports
+};
+}
+
+/* =========================
+   GECKO BACKUP
+========================= */
+
+async function discoverGecko(){
+const addresses=new Set();
+const reports=[];
+
+const endpoints=[
+["Gecko Trending",GECKO+"trending_pools"],
+["Gecko New",GECKO+"new_pools"]
+];
+
+for(const [name,url] of endpoints){
+try{
+const data=await getJSON(url);
+
+if(!Array.isArray(data.data))
+throw new Error("Invalid response");
+
+let count=0;
+
+for(const pool of data.data){
+const id=String(
+pool.relationships?.base_token?.data?.id||""
+);
+
+const address=id.startsWith("solana_")
+?id.slice(7):"";
+
+if(!address||EXCLUDED.has(address))
+continue;
+
+addresses.add(address);
+count++;
+}
+
+reports.push(name+": "+count);
+
+}catch(err){
+reports.push(name+" error: "+err.message);
+}
+}
+
+return{
+addresses:[...addresses],
+reports
+};
+}
+
+/* =========================
+   PRICE AND PAIR LOOKUP
+========================= */
+
+async function fetchPairs(addresses){
+const best=new Map();
+let successfulBatches=0;
+
+for(let i=0;i<addresses.length;i+=30){
+const batch=addresses.slice(i,i+30);
+
+try{
+const data=await getJSON(
+DEX+"/tokens/v1/solana/"+batch.join(",")
+);
+
+if(!Array.isArray(data))
+throw new Error("Invalid pair response");
+
+successfulBatches++;
+
+for(const pair of data){
+if(pair.chainId!=="solana")continue;
+
+const token=parseToken(pair);
+
+if(!token.address||
+EXCLUDED.has(token.address))
+continue;
+
+const existing=best.get(token.address);
+
+if(!existing||
+(token.liquidity||0)>
+(existing.liquidity||0)){
+best.set(token.address,token);
+}
+}
+
+}catch(err){
+log("DEX PAIR ERROR: "+err.message);
+}
+}
+
+if(addresses.length&&!successfulBatches)
+throw new Error("All DEX pair requests failed");
+
+return best;
+}
+
+/* =========================
+   COMBINED DISCOVERY
+========================= */
+
+async function discoverTokens(){
+const dex=await discoverDex();
+
+let addresses=dex.addresses;
+let reports=[...dex.reports];
+let usedGecko=false;
+
+if(addresses.length<10){
+log("DEX discovery low. Trying Gecko backup.");
+
+const gecko=await discoverGecko();
+usedGecko=true;
+
+addresses=[
+...new Set([
+...addresses,
+...gecko.addresses
+])
+];
+
+reports.push(...gecko.reports);
+}
+
+if(!addresses.length){
+sourceStatus=reports.join(" | ");
+throw new Error(
+"No token candidates. "+sourceStatus
+);
+}
+
+addresses=addresses.slice(0,90);
+
+let best;
+
+try{
+best=await fetchPairs(addresses);
+}catch(err){
+reports.push("DEX pairs error: "+err.message);
+best=new Map();
+}
+
+if(!best.size&&!usedGecko){
+const gecko=await discoverGecko();
+reports.push(...gecko.reports);
+
+const extra=gecko.addresses.slice(0,90);
+
+if(extra.length){
+const backup=await fetchPairs(extra);
+for(const [address,token] of backup)
+best.set(address,token);
+}
+}
+
+sourceStatus=reports.join(" | ");
+
+const results=[...best.values()];
+
+results.sort((a,b)=>
+(b.volume1h||0)-(a.volume1h||0)||
+(b.liquidity||0)-(a.liquidity||0)
+);
+
+return results.slice(0,40);
+}
+
+/* =========================
+   SAFETY FILTERS
+========================= */
 
 function basicFilters(token){
 const reasons=[];
@@ -356,30 +691,40 @@ const reasons=[];
 if(EXCLUDED.has(token.address))
 reasons.push("Excluded token");
 
-if(!Number.isFinite(token.price)||token.price<=0)
+if(!Number.isFinite(token.price)||
+token.price<=0)
 reasons.push("Invalid price");
 
-if(!Number.isFinite(token.liquidity)||token.liquidity<MIN_LIQ)
+if(!Number.isFinite(token.liquidity)||
+token.liquidity<MIN_LIQ)
 reasons.push("Liquidity below "+fmt(MIN_LIQ));
 
 if(
-!(Number.isFinite(token.volume)&&token.volume>=15000)&&
-!(Number.isFinite(token.volume1h)&&token.volume1h>=3000)
+!(Number.isFinite(token.volume)&&
+token.volume>=15000)&&
+!(Number.isFinite(token.volume1h)&&
+token.volume1h>=3000)
 )
 reasons.push("Insufficient volume");
 
-if(!Number.isFinite(token.age))
+if(!Number.isFinite(token.age)){
 reasons.push("Missing token age");
-else{
-if(token.age<MIN_AGE)reasons.push("Too new");
-if(token.age>MAX_AGE)reasons.push("Too old");
+}else{
+if(token.age<MIN_AGE)
+reasons.push("Too new");
+
+if(token.age>MAX_AGE)
+reasons.push("Too old");
 }
 
-if(!Number.isFinite(token.rise))
+if(!Number.isFinite(token.rise)){
 reasons.push("Missing momentum");
-else{
-if(token.rise>75)reasons.push("Momentum above 75%");
-if(token.rise< -20)reasons.push("Momentum below -20%");
+}else{
+if(token.rise>75)
+reasons.push("Momentum above 75%");
+
+if(token.rise< -20)
+reasons.push("Momentum below -20%");
 }
 
 return reasons;
@@ -387,6 +732,7 @@ return reasons;
 
 function filterReasons(token){
 const reasons=basicFilters(token);
+
 if(reasons.length)return reasons;
 
 if(!token.rug){
@@ -394,20 +740,26 @@ reasons.push("RugCheck pending");
 }else if(!token.rug.ok){
 reasons.push(...token.rug.reasons);
 }
+
 return reasons;
 }
 
-/* RUGCHECK */
+/* =========================
+   RUGCHECK
+========================= */
 
 async function checkRug(address){
 const cached=rugCache.get(address);
-if(cached&&Date.now()-cached.time<600000)
+
+if(cached&&
+Date.now()-cached.time<600000)
 return cached.result;
 
 try{
 const data=await getJSON(
 "https://api.rugcheck.xyz/v1/tokens/"+
-encodeURIComponent(address)+"/report/summary"
+encodeURIComponent(address)+
+"/report/summary"
 );
 
 if(!data||!Array.isArray(data.risks))
@@ -424,12 +776,15 @@ const level=String(risk.level||"").toLowerCase();
 
 if(/mint authority|freeze authority/i.test(name))
 reasons.push("Authority risk: "+name);
+
 else if(level==="danger")
 reasons.push("Danger: "+name);
 }
 
 const score=Number(data.score_normalised);
-if(data.score_normalised!=null&&Number.isFinite(score)&&score>60)
+
+if(data.score_normalised!=null&&
+Number.isFinite(score)&&score>60)
 reasons.push("Rug score above 60");
 
 const result={
@@ -437,136 +792,62 @@ ok:reasons.length===0,
 reasons:[...new Set(reasons)]
 };
 
-rugCache.set(address,{time:Date.now(),result});
+rugCache.set(address,{
+time:Date.now(),
+result
+});
+
 return result;
 
 }catch(err){
-return {
+return{
 ok:false,
-reasons:["RugCheck unavailable: "+err.message]
+reasons:[
+"RugCheck unavailable: "+err.message
+]
 };
 }
 }
 
-/* TOKEN DISCOVERY */
-
-async function discoverTokens(){
-const candidates=new Map();
-const sources=[];
-
-for(const [name,url] of [
-["Gecko Trending",GECKO+"trending_pools"],
-["Gecko New",GECKO+"new_pools"]
-]){
-try{
-const data=await getJSON(url);
-if(!Array.isArray(data.data))
-throw new Error("Invalid pool data");
-
-let found=0;
-
-for(const pool of data.data){
-const id=String(
-pool.relationships?.base_token?.data?.id||""
-);
-const address=id.startsWith("solana_")?id.slice(7):"";
-
-if(!address||EXCLUDED.has(address))continue;
-
-if(!candidates.has(address))
-candidates.set(address,new Set());
-
-candidates.get(address).add(name);
-found++;
-}
-
-sources.push(name+": "+found);
-
-}catch(err){
-sources.push(name+" error: "+err.message);
-}
-}
-
-sourceStatus=sources.join(" | ");
-
-if(!candidates.size)
-throw new Error("No candidates. "+sourceStatus);
-
-const addresses=[...candidates.keys()].slice(0,90);
-const best=new Map();
-
-for(let i=0;i<addresses.length;i+=30){
-try{
-const data=await getJSON(
-DEX+addresses.slice(i,i+30).join(",")
-);
-
-if(!Array.isArray(data))
-throw new Error("Invalid DexScreener data");
-
-for(const pair of data){
-if(pair.chainId!=="solana")continue;
-
-const token=parseToken(pair);
-if(!token.address||EXCLUDED.has(token.address))continue;
-
-const existing=best.get(token.address);
-
-if(!existing||
-(token.liquidity||0)>(existing.liquidity||0))
-best.set(token.address,token);
-}
-
-}catch(err){
-log("DEX FETCH ERROR: "+err.message);
-}
-}
-
-const results=[];
-
-for(const [address,src] of candidates){
-const token=best.get(address);
-if(!token)continue;
-token.sources=[...src];
-results.push(token);
-}
-
-results.sort((a,b)=>
-(b.volume1h||0)-(a.volume1h||0)||
-(b.liquidity||0)-(a.liquidity||0)
-);
-
-return results.slice(0,40);
-}
-
-/* MONITOR HEALTH */
+/* =========================
+   MONITOR HEALTH
+========================= */
 
 function healthy(){
-if(!running||!monitorHealthy)return false;
+if(!running||!monitorHealthy)
+return false;
 
 if(account.positions.length){
 return account.positions.every(p=>
-p.lastUpdate&&Date.now()-p.lastUpdate<=STALE_MS
+p.lastUpdate&&
+Date.now()-p.lastUpdate<=STALE_MS
 );
 }
 
-return scanTime>0&&Date.now()-scanTime<=90000;
+return scanTime>0&&
+Date.now()-scanTime<=90000;
 }
 
 function renderHealth(){
 if(!running){
-el("monitorStatus").textContent="Monitoring idle";
+el("monitorStatus").textContent=
+"Monitoring idle";
 return;
 }
-el("monitorStatus").textContent=healthy()?
-"✅ Monitoring healthy":
-"⚠ Monitoring unhealthy | Buys blocked";
+
+el("monitorStatus").textContent=healthy()
+?"✅ Monitoring healthy"
+:"⚠ Monitoring unhealthy | Buys blocked";
 }
 
-/* PAPER BUY */
+/* =========================
+   PAPER BUY
+========================= */
 
 function buy(token){
-if(!running||!account.entries||account.locked)return;
+if(!running||
+!account.entries||
+account.locked)return;
 
 if(dailyLimit()){
 log("BUY BLOCKED: Daily loss limit");
@@ -578,21 +859,22 @@ log("BUY BLOCKED: Monitoring unhealthy");
 return;
 }
 
-if(account.positions.length>=MAX_POS)return;
+if(account.positions.length>=MAX_POS)
+return;
 
 if(account.cash<BUY_SIZE){
 log("BUY BLOCKED: Insufficient cash");
 return;
 }
 
-if(account.positions.some(p=>p.address===token.address))
-return;
+if(account.positions.some(
+p=>p.address===token.address
+))return;
 
-if((account.cooldowns[token.address]||0)>Date.now())
-return;
+if((account.cooldowns[token.address]||0)>
+Date.now())return;
 
-const reasons=filterReasons(token);
-if(reasons.length)return;
+if(filterReasons(token).length)return;
 
 const fee=BUY_SIZE*FEE;
 const entry=token.price*(1+BUY_SLIP);
@@ -612,41 +894,57 @@ peak:token.price*(1-SELL_SLIP),
 lastUpdate:Date.now()
 });
 
-account.costs+=fee+qty*(entry-token.price);
+account.costs+=fee+
+qty*(entry-token.price);
 
-history("BUY "+token.symbol+" "+money(BUY_SIZE)+
-" @ "+entry.toPrecision(6));
+history(
+"BUY "+token.symbol+
+" "+money(BUY_SIZE)+
+" @ "+entry.toPrecision(6)
+);
 
-log("✅ PAPER BUY: "+token.symbol+" "+money(BUY_SIZE));
+log(
+"✅ PAPER BUY: "+token.symbol+
+" "+money(BUY_SIZE)
+);
+
 save();
 render();
 }
 
-/* PAPER SELL */
+/* =========================
+   PAPER SELL
+========================= */
 
 function sell(position,price,reason){
-if(!Number.isFinite(price)||price<=0)return;
+if(!Number.isFinite(price)||price<=0)
+return;
 
 const execution=price*(1-SELL_SLIP);
 const gross=position.qty*execution;
 const fee=gross*FEE;
 const proceeds=gross-fee;
-const cost=position.cost;
-const profit=proceeds-cost;
+const profit=proceeds-position.cost;
 
 account.cash+=proceeds;
-account.positions=account.positions.filter(p=>p!==position);
+
+account.positions=
+account.positions.filter(p=>p!==position);
 
 account.completed++;
 account.realized+=profit;
-account.costs+=fee+position.qty*(price-execution);
+
+account.costs+=fee+
+position.qty*(price-execution);
 
 if(profit>0)account.wins++;
 if(profit<0)account.losses++;
 
-account.streak=profit<0?account.streak+1:0;
+account.streak=
+profit<0?account.streak+1:0;
 
-account.daily[today()]=(account.daily[today()]||0)+profit;
+account.daily[today()]=
+(account.daily[today()]||0)+profit;
 
 history(
 "SELL "+position.symbol+
@@ -656,13 +954,17 @@ history(
 
 log("SELL "+position.symbol+" | "+reason);
 
-if(reason==="Stop loss")
-account.cooldowns[position.address]=Date.now()+3600000;
+if(reason==="Stop loss"){
+account.cooldowns[position.address]=
+Date.now()+3600000;
+}
 
 if(dailyLimit()||account.streak>=5){
 account.locked=true;
 running=false;
+generation++;
 clearTimers();
+
 log("TRADING LOCKED: Risk limit reached");
 }
 
@@ -670,26 +972,35 @@ save();
 render();
 }
 
-/* POSITION MONITOR */
+/* =========================
+   POSITION MONITOR
+========================= */
 
 async function monitor(){
 if(!running||monitoring)return;
 
 if(!account.positions.length){
-monitorHealthy=scanTime>0&&Date.now()-scanTime<=90000;
+monitorHealthy=
+scanTime>0&&Date.now()-scanTime<=90000;
+
 renderHealth();
 return;
 }
 
 monitoring=true;
+const runGeneration=generation;
 
 try{
-const addresses=[...new Set(account.positions.map(p=>p.address))];
+const addresses=[
+...new Set(account.positions.map(p=>p.address))
+];
+
 const prices=new Map();
 
 for(let i=0;i<addresses.length;i+=30){
 const data=await getJSON(
-DEX+addresses.slice(i,i+30).join(",")
+DEX+"/tokens/v1/solana/"+
+addresses.slice(i,i+30).join(",")
 );
 
 if(!Array.isArray(data))
@@ -702,15 +1013,20 @@ const address=pair.baseToken?.address;
 const price=Number(pair.priceUsd);
 const liquidity=Number(pair.liquidity?.usd||0);
 
-if(!address||!Number.isFinite(price)||price<=0)
-continue;
+if(!address||
+!Number.isFinite(price)||
+price<=0)continue;
 
 const old=prices.get(address);
 
-if(!old||liquidity>old.liquidity)
+if(!old||liquidity>old.liquidity){
 prices.set(address,{price,liquidity});
 }
 }
+}
+
+if(runGeneration!==generation||!running)
+return;
 
 const now=Date.now();
 
@@ -727,7 +1043,9 @@ const sellPrice=price*(1-SELL_SLIP);
 
 position.lastPrice=price;
 position.lastUpdate=now;
-position.peak=Math.max(position.peak||0,sellPrice);
+position.peak=Math.max(
+position.peak||0,sellPrice
+);
 
 if(sellPrice<=position.entry*.80)
 sell(position,price,"Stop loss");
@@ -742,8 +1060,10 @@ sellPrice<=position.peak*.88
 sell(position,price,"Trailing stop");
 }
 
-monitorHealthy=account.positions.every(p=>
-p.lastUpdate&&now-p.lastUpdate<=STALE_MS
+monitorHealthy=
+account.positions.every(p=>
+p.lastUpdate&&
+now-p.lastUpdate<=STALE_MS
 );
 
 if(!monitorHealthy)
@@ -753,22 +1073,28 @@ save();
 render();
 
 }catch(err){
+if(runGeneration===generation){
 monitorHealthy=false;
 log("MONITOR ERROR: "+err.message);
+}
 }finally{
 monitoring=false;
 renderHealth();
 }
 }
 
-/* SCANNER */
+/* =========================
+   V5.2 SCANNER
+========================= */
 
 async function scan(){
 if(scanning)return;
 
 scanning=true;
 const scanGeneration=generation;
-el("status").textContent="Scanning Solana...";
+
+el("status").textContent=
+"Scanning Solana...";
 
 try{
 const discovered=await discoverTokens();
@@ -778,10 +1104,10 @@ if(scanGeneration!==generation)return;
 tokens=discovered;
 
 let eligible=0;
-let rejected=0;
+let rugRejected=0;
 
-const candidates=tokens.filter(token=>
-basicFilters(token).length===0
+const candidates=tokens.filter(
+token=>basicFilters(token).length===0
 );
 
 for(const token of candidates){
@@ -790,7 +1116,7 @@ if(scanGeneration!==generation)return;
 token.rug=await checkRug(token.address);
 
 if(token.rug.ok)eligible++;
-else rejected++;
+else rugRejected++;
 
 await sleep(250);
 }
@@ -807,22 +1133,27 @@ renderTokens();
 log(
 "SCAN: "+tokens.length+
 " tokens | "+eligible+
-" eligible | "+rejected+
+" eligible | "+rugRejected+
 " RugCheck rejected"
 );
 
 if(running&&account.entries&&!account.locked){
 
-if(account.positions.length)
+if(account.positions.length){
 await monitor();
-else
+}else{
 monitorHealthy=true;
+}
 
 if(healthy()){
 for(const token of tokens){
 if(!running||account.locked)break;
-if(account.positions.length>=MAX_POS)break;
-if(filterReasons(token).length===0)buy(token);
+
+if(account.positions.length>=MAX_POS)
+break;
+
+if(filterReasons(token).length===0)
+buy(token);
 }
 }else{
 log("BUYS BLOCKED: Monitor unhealthy");
@@ -832,20 +1163,28 @@ log("BUYS BLOCKED: Monitor unhealthy");
 render();
 
 el("status").textContent=
-(running?"Bot running":account.locked?"Locked":"Paused")+
+(running?"Bot running":
+account.locked?"Locked":"Paused")+
 " | Scanned "+tokens.length+" tokens";
 
 }catch(err){
+if(scanGeneration===generation){
 monitorHealthy=false;
-el("status").textContent="Scan error: "+err.message;
+
+el("status").textContent=
+"Scan error: "+err.message;
+
 log("SCAN ERROR: "+err.message);
+}
 }finally{
 scanning=false;
 renderHealth();
 }
 }
 
-/* TOKEN DISPLAY */
+/* =========================
+   TOKEN DISPLAY
+========================= */
 
 function renderTokens(){
 const box=el("tokens");
@@ -866,23 +1205,30 @@ title.textContent=token.symbol;
 div.appendChild(title);
 
 const info=document.createElement("p");
+
 info.textContent=
-"Price $"+(Number.isFinite(token.price)?
-token.price.toPrecision(6):"N/A")+
+"Price $"+
+(Number.isFinite(token.price)
+?token.price.toPrecision(6):"N/A")+
 " | Liquidity "+fmt(token.liquidity)+
 " | 24h Volume "+fmt(token.volume)+
 " | 1h Volume "+fmt(token.volume1h)+
-" | Age "+(Number.isFinite(token.age)?
-token.age.toFixed(1)+"h":"N/A")+
-" | Momentum "+(Number.isFinite(token.rise)?
-token.rise.toFixed(1)+"%":"N/A");
+" | Age "+
+(Number.isFinite(token.age)
+?token.age.toFixed(1)+"h":"N/A")+
+" | Momentum "+
+(Number.isFinite(token.rise)
+?token.rise.toFixed(1)+"%":"N/A");
 
 div.appendChild(info);
 
 const status=document.createElement("p");
-status.className=reasons.length?"yellow":"green";
-status.textContent=reasons.length?
-"⚠ REJECTED":"✅ ELIGIBLE";
+status.className=
+reasons.length?"yellow":"green";
+
+status.textContent=
+reasons.length?"⚠ REJECTED":"✅ ELIGIBLE";
+
 div.appendChild(status);
 
 for(const reason of reasons){
@@ -893,26 +1239,32 @@ div.appendChild(p);
 }
 
 const small=document.createElement("small");
-small.textContent=token.address+" | "+token.sources.join(",");
-div.appendChild(small);
+small.textContent=
+token.address+" | "+token.dex;
 
+div.appendChild(small);
 box.appendChild(div);
 }
 
 el("summary").textContent=
-tokens.length+" tokens | "+passed+
-" passed | "+(tokens.length-passed)+" rejected";
+tokens.length+" tokens | "+
+passed+" passed | "+
+(tokens.length-passed)+" rejected";
 
-el("sources").textContent="Sources: "+sourceStatus;
+el("sources").textContent=
+"Sources: "+sourceStatus;
 
 if(!tokens.length)
 box.textContent="No tokens returned.";
 }
 
-/* DASHBOARD */
+/* =========================
+   DASHBOARD
+========================= */
 
 function positionValue(p){
-return p.qty*(p.lastPrice||p.marketEntry||p.entry)*
+return p.qty*
+(p.lastPrice||p.marketEntry||p.entry)*
 (1-SELL_SLIP)*(1-FEE);
 }
 
@@ -930,19 +1282,32 @@ const equity=account.cash+holdings;
 
 el("cash").textContent=money(account.cash);
 el("equity").textContent=money(equity);
-el("pnl").textContent=money(equity-START_CASH);
-el("count").textContent=account.positions.length;
-el("costs").textContent=money(account.costs);
+el("pnl").textContent=
+money(equity-START_CASH);
 
-el("completed").textContent=account.completed;
+el("count").textContent=
+account.positions.length;
+
+el("costs").textContent=
+money(account.costs);
+
+el("completed").textContent=
+account.completed;
+
 el("wins").textContent=account.wins;
 el("losses").textContent=account.losses;
 
-el("winrate").textContent=account.completed?
-(account.wins/account.completed*100).toFixed(1)+"%":"0%";
+el("winrate").textContent=
+account.completed
+?(account.wins/account.completed*100)
+.toFixed(1)+"%"
+:"0%";
 
-el("realized").textContent=money(account.realized);
-el("unrealized").textContent=money(unrealized);
+el("realized").textContent=
+money(account.realized);
+
+el("unrealized").textContent=
+money(unrealized);
 
 const positions=el("positions");
 positions.textContent="";
@@ -959,21 +1324,27 @@ title.textContent=p.symbol;
 div.appendChild(title);
 
 const info=document.createElement("p");
+
 info.textContent=
 "Value "+money(value)+
 " | P/L "+money(profit)+
 " | Entry $"+p.entry.toPrecision(6);
+
 div.appendChild(info);
 
 const update=document.createElement("p");
+
 update.className=
-Date.now()-(p.lastUpdate||0)>STALE_MS?"bad":"green";
+Date.now()-(p.lastUpdate||0)>STALE_MS
+?"bad":"green";
+
 update.textContent=
 "Last update: "+
-(p.lastUpdate?
-new Date(p.lastUpdate).toLocaleTimeString():"N/A");
-div.appendChild(update);
+(p.lastUpdate
+?new Date(p.lastUpdate).toLocaleTimeString()
+:"N/A");
 
+div.appendChild(update);
 positions.appendChild(div);
 }
 
@@ -992,22 +1363,30 @@ box.appendChild(p);
 if(!account.history.length)
 box.textContent="No trades";
 
-el("lock").textContent=account.locked?
-"🔒 Trading locked. Review risk limits before unlocking.":"";
+el("lock").textContent=
+account.locked
+?"🔒 Trading locked. Review risk limits."
+:"";
 
-el("unlockBtn").disabled=!account.locked;
-el("entries").checked=!!account.entries;
+el("unlockBtn").disabled=
+!account.locked;
+
+el("entries").checked=
+!!account.entries;
 
 renderDiagnostics();
 renderHealth();
 }
 
-/* CONTROLS */
+/* =========================
+   CONTROLS
+========================= */
 
 function clearTimers(){
 clearInterval(scanTimer);
 clearInterval(monitorTimer);
 clearInterval(displayTimer);
+
 scanTimer=null;
 monitorTimer=null;
 displayTimer=null;
@@ -1015,7 +1394,8 @@ displayTimer=null;
 
 async function startBot(){
 if(account.locked){
-el("status").textContent="Locked. Unlock trading first.";
+el("status").textContent=
+"Locked. Unlock trading first.";
 return;
 }
 
@@ -1023,13 +1403,15 @@ if(running)return;
 
 running=true;
 monitorHealthy=false;
+
 clearTimers();
 
 scanTimer=setInterval(scan,SCAN_MS);
 monitorTimer=setInterval(monitor,MONITOR_MS);
 displayTimer=setInterval(render,5000);
 
-el("status").textContent="Bot running | Checking scanner";
+el("status").textContent=
+"Bot running | Checking scanner";
 
 await scan();
 }
@@ -1038,7 +1420,9 @@ function pauseBot(){
 running=false;
 monitorHealthy=false;
 generation++;
+
 clearTimers();
+
 el("status").textContent="Paused";
 render();
 }
@@ -1047,10 +1431,15 @@ function stopBot(){
 running=false;
 monitorHealthy=false;
 generation++;
+
 account.locked=true;
+
 clearTimers();
 save();
-el("status").textContent="Emergency stopped";
+
+el("status").textContent=
+"Emergency stopped";
+
 render();
 }
 
@@ -1058,53 +1447,73 @@ function unlockTrading(){
 if(!account.locked)return;
 
 if(dailyLimit()){
-alert("Daily loss limit reached. Trading cannot unlock today.");
+alert(
+"Daily loss limit reached. Cannot unlock today."
+);
 return;
 }
 
-if(confirm("Unlock paper trading? Existing account history will remain.")){
+if(confirm(
+"Unlock paper trading? Account history remains."
+)){
 account.locked=false;
 account.streak=0;
+
 save();
-el("status").textContent="Unlocked | Paused";
+
+el("status").textContent=
+"Unlocked | Paused";
+
 render();
 }
 }
 
 function toggleEntries(){
-account.entries=el("entries").checked;
+account.entries=
+el("entries").checked;
+
 save();
+
 el("status").textContent=
-account.entries?"Paper entries enabled":"Paper entries disabled";
+account.entries
+?"Paper entries enabled"
+:"Paper entries disabled";
 }
 
 function resetAccount(){
-if(!confirm("Reset the $100 paper account and erase trade history?"))
-return;
+if(!confirm(
+"Reset $100 paper account and erase trade history?"
+))return;
 
 running=false;
 monitorHealthy=false;
 generation++;
+
 clearTimers();
 
 account=freshAccount();
 tokens=[];
 scanTime=0;
 sourceStatus="";
+
 rugCache.clear();
 
 save();
 render();
 renderTokens();
 
-el("status").textContent="Account reset | Paused";
+el("status").textContent=
+"Account reset | Paused";
+
 el("updated").textContent="Waiting...";
 }
 
 function exportCSV(){
 const rows=[
 ["Time","Event"],
-...account.history.map(item=>[item.time,item.message])
+...account.history.map(
+item=>[item.time,item.message]
+)
 ];
 
 const csv=rows.map(row=>
@@ -1118,14 +1527,19 @@ new Blob([csv],{type:"text/csv"})
 );
 
 const a=document.createElement("a");
+
 a.href=url;
-a.download="solana-v5-1-trades.csv";
+a.download="solana-v5-2-trades.csv";
 a.click();
 
-setTimeout(()=>URL.revokeObjectURL(url),1000);
+setTimeout(
+()=>URL.revokeObjectURL(url),1000
+);
 }
 
-/* INITIALIZATION */
+/* =========================
+   INITIALIZATION
+========================= */
 
 function initialize(){
 const agents=el("agents");
@@ -1138,8 +1552,10 @@ agents.appendChild(span);
 });
 
 const rules=[
-"Buy: $5 | Maximum positions: 5",
-"Stop loss: -20% | Take profit: +35%",
+"Buy size: $5",
+"Maximum positions: 5",
+"Stop loss: -20%",
+"Take profit: +35%",
 "Trailing stop: 12% after +18%",
 "Daily loss limit: $25",
 "Maximum consecutive losses: 5",
@@ -1148,10 +1564,14 @@ const rules=[
 "Token age: 10 minutes to 72 hours",
 "Momentum: -20% to +75%",
 "RugCheck: Fail closed",
-"Buy slippage: 1.5% | Sell slippage: 2%",
+"Buy slippage: 1.5%",
+"Sell slippage: 2%",
 "Trading fee: 0.85% per side",
 "Stop-loss cooldown: 60 minutes",
-"Scan: 60 seconds | Monitor: 15 seconds"
+"Scan: 60 seconds",
+"Monitor: 15 seconds",
+"Primary discovery: DexScreener",
+"Backup discovery: GeckoTerminal"
 ];
 
 const box=el("riskRules");
@@ -1163,17 +1583,17 @@ box.appendChild(p);
 });
 
 el("riskNote").textContent=
-"Simulation only. Prices, fees and slippage are estimates. RugCheck is heuristic.";
+"Paper trading only. Prices, fees and slippage are estimates. RugCheck is heuristic.";
 
 render();
 renderTokens();
 
-/* Initial discovery, no automatic buying */
+/* Initial discovery only */
 scan();
 }
 
 initialize();
-</script>
 
+</script>
 </body>
 </html>
